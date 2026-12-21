@@ -20,7 +20,7 @@ export default class Choose extends Base {
         .rectangle(x, 325 + offset, 298, 346, 0x281915, 0.97)
         .setStrokeStyle(2, 0xad815e)
         .setInteractive({ useHandCursor: true });
-      this.person(x, 271 + offset, s.color, i).setScale(1.5);
+      this.person(x, 272 + offset, i).setScale(1.44);
       this.label(x, 302 + offset, s.name, 32, s.color);
       this.label(x, 343 + offset, s.role);
       this.label(x, 392 + offset, s.desc, 18)

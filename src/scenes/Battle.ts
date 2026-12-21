@@ -3,7 +3,7 @@ import type { Fighter, Encounter } from "../game";
 import { battlefield } from "../map";
 import { Base, read, key } from "../ui";
 import { fight } from "../game";
-import schools from "../data/schools.json";
+
 export default class Battle extends Base {
   constructor() {
     super("Battle");
@@ -110,10 +110,8 @@ export default class Battle extends Base {
               .setStrokeStyle(4, 0xfffdb5),
           );
         const sprite =
-          u === hero
-            ? this.person(x, y, schools[p.id].color, p.id)
-            : this.beast(x, y, u.id);
-        if (foe) sprite.pose("right", false, 0);
+          u === hero ? this.person(x, y, p.id) : this.beast(x, y, u.id);
+        sprite.pose(foe ? "right" : "left", false, 0);
         layer.add(
           sprite.setScale(u === hero ? 1.5 : 1.2).setAlpha(u.hp ? 1 : 0),
         );

@@ -4,7 +4,7 @@ import beasts from "./data/beasts.json";
 import type Phaser from "phaser";
 
 // Stable slot IDs keep each patrol's respawn and escape timers independent.
-const routes = [
+export const routes = [
   [0, 1690, 970],
   [1, 2100, 1100],
   [2, 2460, 960],
@@ -32,8 +32,8 @@ export function patrols(
     const encounter = { slot, id, level };
     const root = scene.add.container(x, y).setVisible(false);
     const body = scene.beast(0, 0, id).setScale(1.18);
-    const label = scene.label(0, -136, b.name + " Lv." + level, 20, "#ff6451");
-    const badge = scene.monsterMark(-label.width / 2 - 17, -136);
+    const label = scene.label(0, -135, b.name + " Lv." + level, 20, "#ff6451");
+    const badge = scene.monsterMark(-label.width / 2 - 17, -135);
     root.add([body, label, badge]);
     const ready = () =>
       root.visible && player.x >= 1450 && Date.now() >= (saved?.peace ?? 0);
@@ -61,7 +61,7 @@ export function patrols(
       body.pose(
         Math.cos(phase) > 0 ? "right" : "left",
         Math.abs(t) < 1,
-        travel / 6,
+        travel / 2.6,
       );
       const gap = Math.hypot(
         (player.x - root.x) / 41,

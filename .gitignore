@@ -4,3 +4,4 @@ dist/
 *.key
 *.pem
 .pnpm-store/
+/public/assets.zip

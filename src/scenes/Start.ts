@@ -1,8 +1,12 @@
+import { loadArt } from "../art";
 import { Base, read } from "../ui";
 import { town } from "../map";
 export default class Start extends Base {
   constructor() {
     super("Start");
+  }
+  preload() {
+    loadArt(this);
   }
   create() {
     town(this);

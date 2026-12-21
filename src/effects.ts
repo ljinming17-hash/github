@@ -126,23 +126,28 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
     color: string,
     alpha: number,
   ) {
-    const sprite = body.list[0] as Phaser.GameObjects.Image;
+    const sprite = body.list[1] as Phaser.GameObjects.Image;
     const img = sprite.texture.getSourceImage() as HTMLCanvasElement;
     const mask = flashMask;
     const m = mask.getContext("2d")!;
     m.globalCompositeOperation = "copy";
-    m.drawImage(img, 0, 0);
+    m.drawImage(img, 0, 0, mask.width, mask.height);
     m.globalCompositeOperation = "source-in";
     m.fillStyle = color;
     m.fillRect(0, 0, 120, 96);
     c.save();
     c.globalAlpha = alpha;
+    c.translate(body.x, body.y);
+    c.scale(body.scaleX, body.scaleY);
+    c.translate(sprite.x, sprite.y);
+    c.rotate(sprite.rotation);
+    if (sprite.flipX) c.scale(-1, 1);
     c.drawImage(
       mask,
-      body.x - 80 * body.scaleX,
-      body.y - 112 * body.scaleY,
-      160 * body.scaleX,
-      128 * body.scaleY,
+      -sprite.displayWidth / 2,
+      -sprite.displayHeight,
+      sprite.displayWidth,
+      sprite.displayHeight,
     );
     c.restore();
   }

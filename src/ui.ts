@@ -64,7 +64,7 @@ export class Base extends Phaser.Scene {
   beast(x: number, y: number, id: number) {
     return avatar(this, x, y, id);
   }
-  person(x: number, y: number, color: string, style = 0) {
-    return avatar(this, x, y, style, color);
+  person(x: number, y: number, style: number) {
+    return avatar(this, x, y, style, true);
   }
 }

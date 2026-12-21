@@ -1,3 +1,4 @@
+import { portrait } from "../art";
 import { patrols } from "../patrols";
 import type { Encounter } from "../game";
 import { stats, unit } from "../game";
@@ -19,7 +20,7 @@ export default class City extends Base {
     const p = read()!,
       s = schools[p.id],
       walls = town(this);
-    const hero = this.person(p.x, p.y, s.color, p.id);
+    const hero = this.person(p.x, p.y, p.id);
     const name = this.label(
       p.x,
       p.y - 93,
@@ -68,7 +69,7 @@ export default class City extends Base {
     box(167, 60, 326, 112, 0x744522);
     box(167, 60, 318, 104);
     hud.add(this.add.circle(56, 60, 44, 0x472924).setStrokeStyle(3, 0xffdf77));
-    hud.add(this.person(56, 95, s.color, p.id));
+    hud.add(portrait(this, p.id));
     text(211, 23, s.name + " Lv." + p.level + "  金币 " + p.gold);
     [0xe5362b, 0x227ded, 0x8acc23].forEach((c, i) => {
       const y = 47 + i * 24;
@@ -131,12 +132,9 @@ export default class City extends Base {
     };
 
     const stroll = npcs.map((n, i) => {
-      const person = this.person(
-        n.x,
-        n.y,
-        ["#ff7841", "#629aff", "#ffcf32", "#ef63ad", "#ba89ff"][i],
-        i,
-      ).setDepth(n.y);
+      const person = this.person(n.x, n.y, [0, 1, 2, 3, 2][i])
+        .setScale(0.93)
+        .setDepth(n.y);
       const label = this.label(
         n.x,
         n.y - 91,
@@ -160,7 +158,7 @@ export default class City extends Base {
         person.pose(
           dx === 0 ? "down" : dx > 0 ? "right" : "left",
           dx !== 0,
-          travel / 6,
+          travel / 3.5,
         );
       };
     });
@@ -231,7 +229,7 @@ export default class City extends Base {
           const k = page * 4 + j,
             y = 240 + j * 82,
             u = unit(a.id, a.level);
-          layer.add(this.beast(360, y + 24, a.id));
+          layer.add(this.beast(360, y + 32, a.id).setScale(0.67));
           layer.add(
             this.label(
               605,
@@ -400,7 +398,7 @@ export default class City extends Base {
       actor.setVelocity(v.x, v.y);
       const moving = p.x !== x || p.y !== y;
       distance += Math.hypot(x - p.x, y - p.y);
-      hero.pose(dir, moving, distance / 11);
+      hero.pose(dir, moving, distance / 10);
       for (const move of stroll) move(this.time.now);
       follow();
       hero.setPosition(x, y).setDepth(y);
