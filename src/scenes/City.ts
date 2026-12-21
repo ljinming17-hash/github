@@ -1,3 +1,4 @@
+import skills from "../data/skills.json";
 import { patrols } from "../patrols";
 import type { Encounter } from "../game";
 import { stats, unit } from "../game";
@@ -37,7 +38,7 @@ export default class City extends Base {
     const follow = () =>
       this.cameras.main.setScroll(
         Phaser.Math.Clamp(actor.x - 640, 0, W - 1280),
-        Phaser.Math.Clamp(actor.y - 360, 0, H - 720),
+        Phaser.Math.Clamp(actor.y - 392, 0, H - 720),
       );
     follow();
     const keys = this.input.keyboard!.addKeys(
@@ -55,7 +56,7 @@ export default class City extends Base {
       ) => o.setScrollFactor(0).setDepth(5000),
     };
     const info = stats(p);
-    const box = (x: number, y: number, w: number, h: number, c = 0x123e43) => {
+    const box = (x: number, y: number, w: number, h: number, c = 0x352014) => {
       const r = this.add.rectangle(x, y, w, h, c).setStrokeStyle(2, 0xffdb73);
       hud.add(r);
       return r;
@@ -65,13 +66,14 @@ export default class City extends Base {
       hud.add(l);
       return l;
     };
-    box(167, 60, 322, 108);
-    hud.add(this.add.circle(56, 60, 44, 0x74bfb5).setStrokeStyle(3, 0xffdf77));
+    box(167, 60, 326, 112, 0x744522);
+    box(167, 60, 318, 104);
+    hud.add(this.add.circle(56, 60, 44, 0x472924).setStrokeStyle(3, 0xffdf77));
     hud.add(this.person(56, 95, s.color, p.id));
     text(211, 23, s.name + " Lv." + p.level + "  金币 " + p.gold);
-    [0xe5362b, 0x227ded, 0xffc123].forEach((c, i) => {
+    [0xe5362b, 0x227ded, 0x8acc23].forEach((c, i) => {
       const y = 47 + i * 24;
-      box(212, y, 204, 21);
+      box(212, y, 204, 21, 0x1b1514);
       hud.add(
         this.add
           .rectangle(
@@ -80,6 +82,17 @@ export default class City extends Base {
             200 * (i === 2 ? p.xp / (p.level * 100) : 1),
             17,
             c,
+          )
+          .setOrigin(0, 0.5),
+      );
+      hud.add(
+        this.add
+          .rectangle(
+            112,
+            y - 6,
+            200 * (i === 2 ? p.xp / (p.level * 100) : 1),
+            3,
+            [0xff987c, 0x80eaff, 0xc2ff59][i],
           )
           .setOrigin(0, 0.5),
       );
@@ -155,7 +168,7 @@ export default class City extends Base {
       );
       layer.add(
         this.add
-          .rectangle(640, 360, 690, 490, 0x103c42)
+          .rectangle(640, 360, 690, 490, 0x41271b)
           .setStrokeStyle(4, 0xfada78),
       );
       const btn = (
@@ -167,7 +180,7 @@ export default class City extends Base {
       ) => {
         layer.add(
           this.add
-            .rectangle(x, y, w, 48, 0x247268)
+            .rectangle(x, y, w, 48, 0x8c4b23)
             .setStrokeStyle(2, 0xffdf81)
             .setInteractive({ useHandCursor: true })
             .on("pointerdown", fn),
@@ -289,7 +302,7 @@ export default class City extends Base {
     };
     ["宠", "属", "路"].forEach((n, i) => {
       const y = 175 + i * 64;
-      box(1239, y, 54, 54, [0x985028, 0x246096, 0x8e3242, 0x346b42][i])
+      box(1239, y, 56, 61)
         .setInteractive({ useHandCursor: true })
         .on("pointerdown", () => {
           if (i < 2) panel(i === 0);
@@ -298,28 +311,48 @@ export default class City extends Base {
             this.time.delayedCall(3000, () => hint.destroy());
           }
         });
-      const glyph = [
-        ["01010", "10101", "00000", "01110", "11011"],
-        ["00100", "00100", "11111", "00100", "00100"],
-
-        ["11111", "10001", "10101", "10011", "11111"],
-      ][i];
-      glyph.forEach((row, j) =>
-        [...row].forEach((v, k) => {
-          if (v === "1")
-            hud.add(
-              this.add.rectangle(1229 + 5 * k, y - 18 + 5 * j, 5, 5, 0xffdf6a),
-            );
-        }),
-      );
+      hud.add(this.icon(1239, y - 9, 4 + i));
       text(
         1239,
-        y + 13,
+        y + 20,
         ["宠物", "属性", "指路"][i] + (i === 1 && p.points ? "!" : ""),
         17,
       );
     });
 
+    const inspect = (i: number) => {
+      const skill = skills[p.id][i];
+      const hint = text(
+        640,
+        597,
+        skill.name +
+          " · " +
+          (skill.cd ? "冷却 " + skill.cd + " 回合" : "无冷却"),
+        20,
+      )
+        .setBackgroundColor("#291810")
+        .setPadding(10, 5);
+      this.time.delayedCall(1550, () => hint.destroy());
+    };
+    box(640, 681, 342, 74, 0x724322);
+    skills[p.id].forEach((skill, i) => {
+      const x = 517 + i * 82;
+      box(x, 681, 78, 68);
+      hud.add(
+        this.icon(x, 671, i)
+          .setInteractive({ useHandCursor: true })
+          .on("pointerdown", () => inspect(i)),
+      );
+      text(x, 704, skill.name, 16);
+      text(x - 28, 659, String(i + 1), 15);
+    });
+    [4, 5].forEach((v, i) =>
+      hud.add(
+        this.icon(1130 + 95 * i, 657, v, true)
+          .setInteractive({ useHandCursor: true })
+          .on("pointerdown", () => panel(i === 0)),
+      ),
+    );
     const pet = p.pets[p.active];
     box(131, 680, 234, 54);
     text(131, 680, "出战 · " + beasts[pet.id].name + " Lv." + pet.level);

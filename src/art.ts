@@ -1,257 +1,269 @@
 import Phaser from "phaser";
-import beasts from "./data/beasts.json";
-export const density = Math.min(
-  3,
-  Math.max(
-    2,
-    Math.ceil(window.devicePixelRatio),
-    Math.ceil(
-      Math.min(screen.width / 1280, screen.height / 720) *
-        window.devicePixelRatio,
-    ),
-  ),
-);
-export function brush(c: CanvasRenderingContext2D, width: number) {
-  const ink = "#423337";
-  c.lineJoin = c.lineCap = "round";
-  function fill(color: string | CanvasGradient, edge = true) {
+export const density = 2;
+export const ink = "#271933";
+export function pixels(c: CanvasRenderingContext2D) {
+  function rect(x: number, y: number, w: number, h: number, color: string) {
     c.fillStyle = color;
-    c.fill();
-    if (edge) {
-      c.lineWidth = width;
-      c.strokeStyle = ink;
-      c.stroke();
+    c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+  function oval(x: number, y: number, w: number, h: number, color: string) {
+    for (let j = -h; j <= h; j++) {
+      const a = Math.floor((w + 0.35) * Math.sqrt(1 - (j / (h + 0.36)) ** 2));
+      rect(x - a, y + j, 2 * a + 1, 1, color);
     }
   }
-  function oval(
+  function line(
+    x: number,
+    y: number,
+    u: number,
+    v: number,
+    col: string,
+    size = 1,
+  ) {
+    const n = Math.max(
+      1,
+      Math.ceil(Math.max(Math.abs(u - x), Math.abs(v - y))),
+    );
+    for (let i = 0; i <= n; i++)
+      rect(x + ((u - x) * i) / n, y + ((v - y) * i) / n, size, size, col);
+  }
+  function ball(
     x: number,
     y: number,
     w: number,
     h: number,
-    color: string | CanvasGradient,
-    edge = false,
-    angle = 0,
+    dark: string,
+    mid: string,
+    light: string,
   ) {
-    c.beginPath();
-    c.ellipse(x, y, w, h, angle, 0, Math.PI * 2);
-    fill(color, edge);
-  }
-  function grad(
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    ...colors: string[]
-  ) {
-    const g = c.createLinearGradient(x, y, x + w, y + h);
-    colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
-    return g;
-  }
-  function path(d: string, color: string | CanvasGradient, edge = true) {
-    const p = new Path2D(d);
-    c.fillStyle = color;
-    c.fill(p);
-    if (edge) {
-      c.lineWidth = width;
-      c.strokeStyle = ink;
-      c.stroke(p);
-    }
-  }
-  function line(d: string, color = ink, size = width) {
-    c.strokeStyle = color;
-    c.lineWidth = size;
-    c.stroke(new Path2D(d));
-  }
-  function box(
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    color: string | CanvasGradient,
-    r = 1,
-    edge = true,
-  ) {
-    c.beginPath();
-    c.roundRect(x, y, w, h, r);
-    fill(color, edge);
-  }
-  function shadow(x: number, y: number, w: number, h: number) {
-    c.save();
-    c.translate(x + w * 0.22, y + h * 0.24);
-    c.scale(w, h);
-    const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-    g.addColorStop(0, "#17261fc4");
-    g.addColorStop(0.69, "#14362f65");
-    g.addColorStop(1, "#26442300");
-    oval(0, 0, 1, 1, g);
-    c.restore();
-  }
-  return { oval, box, path, grad, shadow, line, ink };
-}
-// Each species is drawn around its own grounded silhouette.
-function creature(c: CanvasRenderingContext2D, id: number) {
-  const { oval: o, grad: g, path: p, line: l, ink } = brush(c, 1.5);
-  const ivory = "#fff2c9";
-  function eye(x: number, y: number, r = 3) {
-    o(x, y, r, r * 1.22, "#281936");
-    o(x - 1, y - 1, r * 0.43, r * 0.43, "#fff");
-  }
-  function feet(col: string) {
-    for (const [x, y] of [
-      [-14, -10],
-      [18, -10],
-      [-22, -5],
-      [10, -5],
-    ]) {
-      o(x, y - 4, 5.5, 9, col, true, -0.2);
-      o(x - 2, y + 1, 7, 3.9, col, true);
-    }
-  }
-  if (id === 0) {
-    const stone = g(-20, -53, 26, 52, "#d9e7d7", "#9095a1", "#494956");
-    for (const d of [-1, 1]) o(28 * d, -15, 8, 10, stone, true, d * 0.35);
-    p(
-      "M-30 -13L-29 -34L-18 -49L4 -55L22 -46L32 -26L27 -10L14 -3L-16 -4Z",
-      stone,
-    );
-    p("M-28 -34L-18 -49L4 -54L19 -44L-4 -36L-17 -21Z", "#cbd5c3", false);
-    p("M27 -11L14 -4L-15 -5L-26 -12L7 -8L26 -32Z", "#595466", false);
-    l(
-      "M-3 -49L3 -40L-4 -32L1 -26 M-4 -32L-12 -35 M25 -34L17 -29L21 -19L14 -12 M-20 -6L-15 -15L-20 -22",
-      ink,
-      2,
-    );
-    for (const [x, y] of [
-      [-16, -44],
-      [-9, -50],
-      [1, -51],
-      [9, -49],
-      [16, -45],
-      [-23, -37],
-    ]) {
-      o(x, y, 7, 5, "#315b2e");
-      o(x, y - 2, 6, 4, "#89c52d");
-      o(x - 2, y - 3, 2, 1, "#d8ef5d");
-    }
-    l(
-      "M-3 -54Q-9 -67 -15 -62Q-13 -54 -3 -54M-3 -54Q2 -67 9 -63Q8 -56 -3 -54",
-      "#498227",
-      3,
-    );
-    for (const d of [-1, 1]) {
-      o(d * 9, -23, 6, 4, ink, false, -d * 0.25);
-      o(d * 9, -23, 3, 1.9, "#83fff5");
-    }
-  } else if (id === 1) {
-    const fur = g(-15, -52, 18, 48, "#fff", "#fff4df", "#c6a3a8");
-    o(29, -20, 10, 9, "#fff", true);
-    o(2, -13, 10, 10, fur, true);
-    o(-22, -9, 6, 8, fur, true);
-    o(3, -22, 25, 19, fur, true);
-    o(13, -18, 14, 15, fur, true);
-    o(6, -5, 16, 5, fur, true);
-    o(-14, -6, 7, 6, fur, true);
-    for (const [x, a] of [
-      [-19, -0.25],
-      [-5, 0.34],
-    ]) {
-      o(x, -55, 7, 22, fur, true, a);
-      o(x, -55, 3.4, 17, "#f891a5", false, a);
-    }
-    o(-17, -32, 18, 16, fur, true);
-    o(-26, -26, 10, 7, "#fffaf0");
-    eye(-20, -33, 3.6);
-    o(-34, -28, 3, 2, "#e55c81");
-    l("M-16 -24l10 -2 M-16 -22l9 2", "#895651", 0.9);
-  } else if (id === 2) {
-    const fur = g(-8, -40, 10, 35, "#ffca48", "#fe7b21", "#ae341a");
-    p(
-      "M10 -13C24 -20 16 -38 29 -48L28 -36Q44 -49 35 -71C58 -40 45 -12 20 -10Z",
-      g(25, -61, 7, 44, "#fffbc0", "#ffc11b", "#ff5020", "#a51d20"),
-    );
-    p("M21 -17Q39 -29 37 -47Q48 -22 21 -17", "#fff39a", false);
-    feet("#73312b");
-    o(3, -22, 23, 13, fur, true);
-    p("M-28 -30L-34 -57L-15 -46L0 -60L-2 -38L4 -30L-19 -16L-40 -29Z", fur);
-    p("M-30 -51L-26 -39L-21 -44Z M-9 -45L-3 -53L-6 -40Z", "#732932", false);
-    p("M-39 -29L-20 -31L2 -30L-19 -17Z", ivory, false);
-    o(-35, -28, 4, 3, ink);
-    l("M-26 -36L-21 -33M-15 -33L-8 -37", ink, 3);
-  } else if (id === 3) {
-    feet("#65cea1");
-    o(
-      4,
-      -24,
-      26,
-      21,
-      g(-9, -44, 16, 42, "#87eeda", "#19978a", "#195b7a"),
-      true,
-    );
-    l(
-      "M-18 -31L-7 -30L0 -42M-7 -30L1 -18L16 -19L20 -32L9 -44M16 -19L23 -12M20 -32L28 -31",
-      "#a5ffce",
-      2,
-    );
-    o(4, -15, 29, 6, "#f2cd76", true);
-    o(-25, -20, 14, 12, "#7ee2bc", true);
-    eye(-28, -22);
-    l("M-38 -17Q-31 -13 -27 -16");
-    for (const [x, y, r] of [
-      [-36, -39, 5],
-      [-21, -53, 8],
-      [14, -59, 5],
-      [33, -37, 4],
-    ]) {
-      o(x, y, r, r, "#8ceeffaa", true);
-      o(x - 2, y - 2, 2, 1.5, "white");
-    }
-  } else if (id === 4) {
-    const fur = g(-15, -38, 20, 34, "#fff288", "#ffbb20", "#df6822");
-    l("M15 -19Q43 -15 36 -41L32 -53L40 -65", ink, 10);
-    l("M15 -19Q43 -15 36 -41L32 -53L40 -65", "#ffbd21", 7);
-    l("M36 -41L32 -53L40 -65", "#503351", 6);
-    feet("#fff2b3");
-    o(2, -22, 24, 14, fur, true);
-    p(
-      "M-33 -33L-34 -57L-19 -48L-3 -58L1 -35Q0 -17 -19 -18Q-33 -19 -33 -33Z",
-      fur,
-    );
-    p(
-      "M-33 -55L-25 -48L-32 -43Z M-4 -56L-11 -47L-2 -44Z M9 -37L-1 -24L8 -24L5 -13L20 -28L12 -28L17 -35Z",
-      "#432e53",
-      false,
-    );
-    p("M-16 -48L-23 -39L-18 -39L-20 -33L-12 -42L-17 -42Z", "#693252", false);
-    for (const x of [-26, -10]) {
-      o(x, -32, 4, 4, "#9dffea", true);
-      o(x, -32, 1.4, 4, ink);
-    }
-    l(
-      "M-20 -27L-18 -25L-16 -27M-32 -27L-42 -31M-32 -25L-42 -24M-5 -27L4 -31M-5 -25L4 -24",
-    );
-  } else {
-    const wing = g(0, -69, 14, 48, "#eb98fc", "#813ab5", "#40225d");
-    for (const d of [-1, 1]) {
-      c.save();
-      c.scale(d, 1);
-      p(
-        "M3 -57Q18 -77 46 -67Q35 -56 45 -39Q32 -44 31 -25Q19 -32 12 -15Z",
-        wing,
+    oval(x, y, w, h, ink);
+    oval(x, y, w - 1, h - 1, dark);
+    oval(x - 1, y - 1, w - 2, h - 2, mid);
+    if (w >= 4 && h >= 4)
+      oval(
+        x - w * 0.3,
+        y - h * 0.45,
+        Math.floor(w / 3),
+        Math.floor(h / 5),
+        light,
       );
-      l("M7 -53Q24 -66 45 -67M23 -61L31 -25M23 -61L44 -39", "#432454", 2);
-      c.restore();
-    }
-    l("M-6 -69L-3 -76M6 -69L4 -76", ink, 3);
-    o(0, -53, 12, 18, wing, true);
-    p(
-      "M-16 -37L-21 -55L-6 -45Q0 -49 6 -45L21 -55L16 -36Q23 -14 0 -11Q-23 -14 -16 -37Z",
-      wing,
-    );
-    for (const d of [-1, 1]) {
-      o(d * 8, -31, 5, 3, "#ff602e", true, -d * 0.35);
-      p("M" + (d * 6 - 2) + " -23h5l-2 8Z", ivory);
-    }
   }
+  return { rect, oval, line, ball };
+}
+const gold = "#ffc642",
+  white = "#ffface",
+  red = "#e74824";
+function creature(c: CanvasRenderingContext2D, id: number) {
+  const { rect: r, oval: o, line: l, ball: b } = pixels(c);
+  const eye = (x: number, y: number) => {
+    r(x, y, 3, 4, ink);
+    r(x, y, 1, 1, "#fff");
+  };
+  const feet = (color: string) => {
+    for (const x of [9, 14, 23, 28]) {
+      r(x - 2, 29, 5, 8, ink);
+      r(x - 1, 30, 3, 6, color);
+      r(x - 3, 35, 5, 2, ink);
+      r(x - 2, 35, 3, 1, white);
+    }
+  };
+  switch (id) {
+    case 0:
+      for (const x of [6, 34]) b(x, 29, 4, 5, "#44415e", "#808199", "#cbc6ce");
+      b(20, 24, 14, 13, "#464060", "#8786a3", "#c0bac4");
+      for (const [x, y, w] of [
+        [10, 17, 6],
+        [17, 13, 7],
+        [26, 15, 6],
+        [30, 19, 4],
+      ]) {
+        o(x, y, w, 3, "#174737");
+        o(x, y - 2, w - 1, 3, "#57932a");
+        r(x - 2, y - 4, 4, 2, "#bcdf32");
+      }
+      l(21, 16, 19, 20, ink);
+      l(19, 20, 23, 23, ink);
+      l(23, 23, 21, 26, ink);
+      for (const x of [11, 23]) {
+        r(x, 24, 7, 5, ink);
+        r(x + 1, 25, 5, 2, "#63ffff");
+      }
+      l(16, 31, 13, 34, ink);
+      r(20, 6, 1, 6, "#173c2a");
+      o(17, 6, 3, 2, "#6fcd23");
+      o(23, 4, 3, 2, "#9cec22");
+      break;
+    case 1:
+      b(34, 24, 4, 4, "#ba8097", "#fff", "#fff");
+      b(23, 27, 11, 8, "#ad7791", "#fff0dd", "#fff");
+      for (const x of [11, 17, 26])
+        b(x, 34, 5, 3, "#b5788a", "#fff4dc", "#fff");
+      b(26, 28, 6, 6, "#c58ba0", "#fff4dc", "#fff");
+      b(22, 35, 7, 2, "#ba8194", white, white);
+      for (const x of [9, 18]) {
+        b(x, 11, 4, 10, "#c88891", "#fffaf0", "#fff");
+        o(x, 10, 1, 7, "#ff879f");
+      }
+      b(13, 23, 10, 8, "#ce889c", "#fff3dd", "#fff");
+      eye(8, 21);
+      eye(17, 21);
+      r(11, 26, 3, 2, "#e5677d");
+      r(5, 25, 3, 1, "#ff97a9");
+      break;
+    case 2:
+      feet("#a4351c");
+      b(29, 22, 7, 10, "#b22b11", "#ff6921", "#ffca12");
+      for (let i = 0; i < 17; i++) {
+        const x = 31 + Math.round(3 * Math.sin(i * 0.32));
+        r(x - i * 0.32, i + 4, 1 + i * 0.55, 1, "#d93412");
+        if (i > 4) r(x - i * 0.23, i + 4, i * 0.38, 1, "#ffdc29");
+      }
+      l(26, 26, 35, 12, "#fff489", 2);
+      b(18, 27, 11, 6, "#aa3517", "#f97a19", gold);
+      for (const x of [4, 18])
+        for (let i = 0; i < 10; i++) {
+          r(x - i * 0.33, 8 + i, 2 + i * 0.8, 1, ink);
+          if (i > 2) r(x + 1, 8 + i, i * 0.44, 1, "#ed7222");
+        }
+      b(13, 21, 11, 8, "#b84216", "#ff8125", gold);
+      o(11, 25, 8, 3, white);
+      l(4, 19, 9, 22, ink, 2);
+      l(19, 19, 15, 22, ink, 2);
+      r(9, 24, 4, 2, ink);
+      break;
+    case 3:
+      feet("#6cd984");
+      b(23, 23, 13, 11, "#145351", "#248987", "#76edc4");
+      for (const x of [16, 24, 32])
+        b(x, 22, 4, 5, "#134f54", "#119995", "#9bec86");
+      b(23, 30, 14, 3, "#b17129", "#ffe477", white);
+      b(8, 26, 7, 6, "#2a8875", "#71e19d", "#baff9c");
+      eye(5, 23);
+      for (const [x, y, w] of [
+        [5, 15, 3],
+        [13, 8, 4],
+        [32, 8, 2],
+      ]) {
+        o(x, y, w, w, "#17639e");
+        o(x, y, w - 1, w - 1, "#70efff");
+        r(x - 1, y - 2, 2, 2, "white");
+      }
+      break;
+    case 4:
+      feet("#ffa721");
+      for (const [a, d] of [
+        [ink, 5],
+        [gold, 3],
+      ] as const) {
+        l(26, 24, 34, 19, a, d);
+        l(34, 19, 31, 11, a, d);
+        l(31, 11, 35, 5, a, d);
+      }
+      b(21, 27, 11, 7, "#9a491b", "#ffb916", "#ffec65");
+      for (const x of [4, 18])
+        for (let i = 0; i < 9; i++) r(x - i * 0.4, 8 + i, 2 + i * 0.7, 1, ink);
+      b(13, 21, 10, 9, "#b65b22", "#ffcb20", white);
+      for (const x of [8, 17]) {
+        o(x, 21, 3, 3, ink);
+        r(x - 1, 19, 2, 4, "#43fffd");
+      }
+      for (const x of [13, 27]) {
+        l(x, x === 13 ? 12 : 21, x - 3, x === 13 ? 16 : 26, ink, 2);
+        l(x + 1, x === 13 ? 15 : 25, x - 2, x === 13 ? 18 : 31, ink, 2);
+      }
+      r(11, 25, 3, 2, "#673136");
+      break;
+    default:
+      for (const d of [-1, 1]) {
+        for (let i = 0; i < 16; i++) {
+          const h =
+              22 -
+              Math.floor(i * 0.65) -
+              Math.round(3 * Math.abs(Math.sin(i * 0.52))),
+            x = 20 + d * (4 + i),
+            y = 8 + Math.floor((15 - i) * 0.45);
+          r(x, y, 1, h, ink);
+          r(x, y + 2, 1, h - 4, i % 6 ? "#6a248d" : "#321753");
+          r(x, y + 1, 1, 1, "#e48aff");
+        }
+        l(20 + d * 6, 19, 20 + d * 10, 11, ink, 3);
+      }
+      for (const d of [-1, 1]) {
+        l(20 + d * 6, 18, 20 + d * 8, 10, ink, 3);
+        l(20 + d * 6, 18, 20 + d * 8, 11, gold);
+      }
+      b(20, 23, 10, 9, "#3b154f", "#762c96", "#d36da2");
+      for (const x of [13, 23]) {
+        r(x, 22, 5, 4, ink);
+        r(x + 1, 23, 3, 2, "#ff431c");
+        r(x + 2, 23, 1, 1, gold);
+        r(x + 1, 28, 2, 3, white);
+      }
+  }
+}
+function human(
+  c: CanvasRenderingContext2D,
+  id: number,
+  color: string,
+  dir: string,
+  step: number,
+) {
+  const { rect: r, oval: o, line: l, ball: b } = pixels(c);
+  const hair = ["#384575", "#8c2c26", "#135567", "#793681", "#984323"][id % 5];
+  const shine = ["#718dd4", "#fc722c", "#38d6af", "#ea7ff3", "#ff9534"][id % 5];
+  const trim = "#513052",
+    skin = "#ffcc88";
+  c.translate(20, step ? -1 : 0);
+  if (dir === "left") c.scale(-1, 1);
+  for (const d of [-1, 1]) {
+    const foot = 34 + step * d * 2;
+    r(d * 4 - 2, 31, 5, foot - 27, ink);
+    r(d * 4 - 2, foot, 4, 2, "#814335");
+    r(d * 4 - 1, foot, 3, 1, gold);
+    if (id % 3 === 0) b(d * 10, 11, 4, 5, trim, hair, shine);
+    if (id % 3 === 1) b(d * 10, 20, 4, 9, trim, hair, shine);
+    b(d * 8, 28, 3, 4, trim, color, white);
+    r(d * 8 - 1, 30, 3, 2, skin);
+  }
+  r(-7, 21, 15, 13, ink);
+  r(-6, 22, 13, 11, color);
+  l(-5, 23, 3, 32, white, 2);
+  l(4, 23, -3, 32, trim);
+  r(-7, 28, 15, 3, trim);
+  r(-6, 28, 13, 1, gold);
+  r(-1, 28, 3, 3, white);
+  b(0, 6, 6, 5, trim, hair, shine);
+  r(-5, 7, 11, 2, gold);
+  b(0, 15, 12, 10, trim, hair, shine);
+  for (const d of [-1, 1]) {
+    r(d * 10 - 1, 15, 3, 8, ink);
+    r(d * 10, 15, 2, 6, hair);
+  }
+  if (dir === "up") {
+    r(-6, 15, 13, 2, shine);
+    return;
+  }
+  c.translate(dir === "down" ? 0 : 2, 0);
+  o(0, 19, 9, 6, ink);
+  o(0, 19, 8, 5, skin);
+  r(-7, 17, 15, 4, "#ffe3a6");
+  for (let i = -8; i <= 8; i++) {
+    const h = 3 + ((i + 9) % 5);
+    r(i, 10, 1, h + 1, ink);
+    r(i, 9, 1, h, hair);
+  }
+  r(-8, 10, 5, 2, shine);
+  r(0, 9, 4, 1, shine);
+  for (const d of [-1, 1]) {
+    const x = d * 4;
+    r(x - 1, 17, 3, 5, ink);
+    r(x - 1, 17, 1, 2, "white");
+    r(x, 20, 1, 1, shine);
+    r(d * 6 - 1, 21, 3, 1, "#ff8b69");
+  }
+  r(-1, 22, 3, 1, "#a24636");
+  r(-10, 12, 4, 4, gold);
+  r(-9, 13, 2, 2, color);
 }
 export function avatar(
   scene: Phaser.Scene,
@@ -260,111 +272,25 @@ export function avatar(
   id: number,
   color?: string,
 ) {
-  const a = scene.add.container(x, y),
-    human = !!color;
-  const tone = color || beasts[id].color;
-  function texture(dir: string, step: number) {
-    const key = ["art", tone, id, dir, step].join("-");
-    if (scene.textures.exists(key)) return key;
-    const tex = scene.textures.createCanvas(key, 288, 288)!,
-      c = tex.context;
-    c.scale(3, 3);
-    c.translate(48, 84);
-    const { oval: o, path, grad: g, shadow, line, ink } = brush(c, 1.45);
-    shadow(0, -1, 28, 7);
-    c.translate(0, -Math.abs(step) * 1.6);
-    if (dir === "left") c.scale(-1, 1);
-    const turn = dir === "left" || dir === "right" ? 4 : 0;
-    const back = dir === "up";
-    const cloth = g(-15, -52, 22, 51, "#fff9d6", tone, tone, "#503553");
-    const hair = g(
-      -12,
-      -65,
-      17,
-      38,
-      ...[
-        ["#665477", "#332440", "#15182e"],
-        ["#9b5038", "#672623", "#341e2d"],
-        ["#668694", "#28445c", "#19233a"],
-        ["#ad70b4", "#673975", "#321a51"],
-        ["#bc7739", "#68341e", "#351f25"],
-      ][id % 5],
-    );
-    if (!human) {
-      creature(c, id);
+  const a = scene.add.container(x, y);
+  function frame(dir: string, step: number) {
+    const key = [color || "mob", id, dir, step].join(":");
+    if (!scene.textures.exists(key)) {
+      const tex = scene.textures.createCanvas(key, 40, 40)!,
+        c = tex.context;
+      pixels(c).oval(20, 36, 13, 3, "#172b26a8");
+      if (color) human(c, id, color, dir, step);
+      else creature(c, id);
       tex.refresh();
-      return key;
     }
-    for (const d of [-1, 1]) {
-      c.save();
-      c.scale(d, 1);
-      c.translate(0, Math.min(0, d * step * 5));
-      o(8, -5, 7, 5, "#422137", true);
-      line("M4 -6 Q8 -8 12 -6", "#ffe5a6", 1.7);
-      c.restore();
-    }
-    {
-      path(
-        "M-8 -32 Q-24 -33 -20 -14 L-13 -12 L-16 -8 Q0 -2 16 -8 L13 -13 L21 -16 Q22 -33 8 -32Z",
-        cloth,
-      );
-      line("M-10 -29 L8 -9 M11 -29 L-6 -10", "#fff7da", 2.4);
-      line("M-12 -17 Q0 -14 12 -17", "#38203d", 5);
-      line("M-12 -17 Q0 -14 12 -17", "#efa53b", 2);
-      o(0, -16, 3, 3, "#ffe765", true);
-      for (const d of [-1, 1]) o(d * 17, -15, 3.5, 4, "#ffd4a1", true);
-    }
-    c.translate(turn, 0);
-    {
-      for (const d of [-1, 1]) {
-        o(d * 19, -39, 5, 6, "#ffbd88", true);
-        if (id % 2 || id === 2) o(d * 18, -34, 6, 14, hair, true, d * -0.3);
-        if (id % 3 === 0) o(d * 16, -58, 8, 8, hair, true);
-      }
-      o(0, -65, 10, 8, hair, true);
-      o(0, -60, 11, 3, "#fcb73b", true);
-    }
-    o(
-      0,
-      -42,
-      23,
-      19,
-      g(-8, -57, 10, 34, "#fff2c6", "#ffd597", "#f39473"),
-      true,
-    );
-    if (back) o(0, -43, 23, 21, hair, true);
-    else {
-      path(
-        "M-21 -32 Q-31 -58 -9 -63 Q19 -70 24 -50 L21 -33 Q18 -44 12 -48 L15 -42 Q6 -44 3 -54 Q2 -46 -10 -44 L-6 -52 Q-17 -42 -21 -32Z",
-        hair,
-      );
-      c.translate(turn, 0);
-      for (const d of [-1, 1]) {
-        const u = d * 10;
-        o(u, -38, 3.45, 5.25, "#281832");
-        o(u, -36, 2.4, 2, "#a4644f");
-        o(u - 1, -40, 1.6, 1.8, "#ffffff");
-        o(u * 1.44, -32, 3.7, 1.65, "#f47a7288");
-      }
-      line("M-3 -33 Q0 -29 3 -33", ink, 1.35);
-    }
-    {
-      line("M-17 -53 Q-14 -58 -7 -58", "#ffffff57", 2.4);
-      o(-17, -50, 3, 3, tone, true);
-      o(-18, -51, 1, 1, "#fff");
-    }
-    tex.refresh();
     return key;
   }
-  const sprite = scene.add.image(0, -36, texture("down", 0)).setScale(1 / 3);
-  a.add(sprite);
-  let last = "down0";
+  const image = scene.add.image(0, -34, frame("down", 0)).setScale(2);
+  a.add(image);
   return Object.assign(a, {
     pose(dir: string, step: number) {
-      if (last !== dir + step) {
-        last = dir + step;
-        sprite.setTexture(texture(dir, step));
-      }
+      const key = frame(dir, step);
+      if (image.texture.key !== key) image.setTexture(key);
     },
   });
 }

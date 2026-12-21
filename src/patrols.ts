@@ -52,8 +52,9 @@ export function patrols(
       const dx = 44 * Math.sin(phase),
         dy = 12 * Math.sin(phase * 2);
       root.setPosition(x + dx, y + dy).setDepth(y + dy);
-      body.setScale(1, 1 + 0.035 * Math.sin(now / 310 + slot));
-      body.y = -Math.abs(Math.sin(now / 430 + slot)) * (id === 5 ? 10 : 4);
+      body.y =
+        -2 *
+        Math.round(Math.abs(Math.sin(now / 430 + slot)) * (id === 5 ? 5 : 2));
       const gap = Math.hypot(
         (player.x - root.x) / 41,
         (player.y - root.y) / 29,

@@ -49,12 +49,15 @@ export default class Battle extends Base {
         y: number,
         w: number,
         h: number,
-        c = 0x143c3b,
+        c = 0x302019,
       ) => {
         const a = this.add
           .rectangle(x, y, w, h, c, 0.96)
           .setStrokeStyle(2, 0xffda70);
         layer.add(a);
+        layer.add(
+          this.add.rectangle(x, y, w - 6, h - 6).setStrokeStyle(2, 0xa5753b),
+        );
         return a;
       };
       function btn(
@@ -65,7 +68,7 @@ export default class Battle extends Base {
         on = true,
         w = 114,
       ) {
-        const a = rect(x, y, w, 54, on ? 0x14695d : 0x555f65);
+        const a = rect(x, y, w, 54, on ? 0x804820 : 0x555f65);
         if (on && !busy)
           a.setInteractive({ useHandCursor: true }).on("pointerdown", fn);
         txt(x, y, s, 22, on ? "#fff9da" : "#b8c3c7");

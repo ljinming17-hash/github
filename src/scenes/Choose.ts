@@ -6,7 +6,7 @@ export default class Choose extends Base {
   }
   create() {
     this.cameras.main.setBackgroundColor(0x467b66);
-    this.add.rectangle(640, 360, 1280, 720, 0x326961);
+    this.add.rectangle(640, 360, 1280, 720, 0x59432d);
     this.label(640, 65, "◇   择 门 入 世   ◇", 46);
     let id = -1;
     const field = document.createElement("input");
@@ -17,10 +17,10 @@ export default class Choose extends Base {
       const x = 172 + i * 312,
         offset = -32;
       const panel = this.add
-        .rectangle(x, 330 + offset, 298, 324, 0x143741, 0.97)
+        .rectangle(x, 330 + offset, 298, 324, 0x281915, 0.97)
         .setStrokeStyle(2, 0xad815e)
         .setInteractive({ useHandCursor: true });
-      this.person(x, 268 + offset, s.color, i).setScale(1.15);
+      this.person(x, 268 + offset, s.color, i).setScale(1);
       this.label(x, 302 + offset, s.name, 32, s.color);
       this.label(x, 343 + offset, s.role);
       this.label(x, 392 + offset, s.desc, 18)

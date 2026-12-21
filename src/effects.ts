@@ -1,5 +1,4 @@
 import { Base } from "./ui";
-import { density } from "./art";
 import type { Cue, Fighter } from "./game";
 import Phaser from "phaser";
 
@@ -35,16 +34,13 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const tau = Math.PI * 2;
 export function effects(scene: Base, figures: Map<Fighter, Figure>) {
   const canvas = document.createElement("canvas");
-  canvas.width = 1280 * density;
-  canvas.height = 720 * density;
+  canvas.width = 640;
+  canvas.height = 360;
   scene.textures.addCanvas("演出", canvas);
   const c = canvas.getContext("2d")!;
-  c.scale(density, density);
-  scene.add
-    .image(0, 0, "演出")
-    .setOrigin(0)
-    .setScale(1 / density)
-    .setDepth(4000);
+  c.scale(0.5, 0.5);
+  c.imageSmoothingEnabled = false;
+  scene.add.image(0, 0, "演出").setOrigin(0).setScale(2).setDepth(4000);
   scene.events.once("shutdown", () => scene.textures.remove("演出"));
   const mute = scene
     .label(1209, 90, muted ? "开启音效" : "静音", 18)
@@ -66,7 +62,7 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
     color: string,
   ) {
     c.textAlign = "center";
-    c.font = "bold " + size + "px Microsoft YaHei,sans-serif";
+    c.font = "bold " + size + "px Microsoft YaHei,monospace";
     c.lineJoin = "round";
     c.lineWidth = 5;
     c.strokeStyle = "#382036";
@@ -74,13 +70,20 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
     c.fillStyle = color;
     c.fillText(text, x, y);
   }
-  function glow(x: number, y: number, r: number, color: string) {
-    const g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, "#ffffed");
-    g.addColorStop(0.32, color);
-    g.addColorStop(1, color + "00");
-    c.fillStyle = g;
-    c.fillRect(x - r, y - r, 2 * r, 2 * r);
+  function burst(x: number, y: number, r: number, color: string) {
+    for (let j = 0; j < 12; j++) {
+      const a = (j * tau) / 12;
+      for (let d = 0; d < r; d += 4) {
+        const w = d < r * 0.4 ? 10 : 5;
+        c.fillStyle = d < r * 0.35 ? "#fff9b8" : color;
+        c.fillRect(
+          Math.round((x + d * Math.cos(a)) / 2) * 2,
+          Math.round((y + d * Math.sin(a)) / 2) * 2,
+          w,
+          w,
+        );
+      }
+    }
   }
   function ring(
     x: number,
@@ -112,7 +115,7 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
     }
   }
   const flashMask = document.createElement("canvas");
-  flashMask.width = flashMask.height = 288;
+  flashMask.width = flashMask.height = 40;
   function flash(
     body: Phaser.GameObjects.Container,
     color: string,
@@ -126,10 +129,10 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
     m.drawImage(img, 0, 0);
     m.globalCompositeOperation = "source-in";
     m.fillStyle = color;
-    m.fillRect(0, 0, 288, 288);
+    m.fillRect(0, 0, 40, 40);
     c.save();
     c.globalAlpha = alpha;
-    c.drawImage(mask, body.x - 72, body.y - 126, 144, 144);
+    c.drawImage(mask, body.x - 60, body.y - 111, 120, 120);
     c.restore();
   }
   async function play(batch: Cue[]) {
@@ -262,7 +265,7 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
               if (t > 0.55) {
                 sparks((t - 0.55) / 0.45, e.hp ? "#ff6761" : "#ffd325");
                 if (e.hp) body.x = x + Math.sin(t * 80) * 9;
-                else glow(0, 0, 83 * pulse, "#ffce26");
+                else burst(0, 0, 83 * pulse, "#ffce26");
               }
             } else if (
               level ||
@@ -279,11 +282,11 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
                 : skill === "净心"
                   ? "#5ff7fc"
                   : "#51ff8b";
-              const g = c.createLinearGradient(0, 55, 0, -220);
-              g.addColorStop(0, green + "c0");
-              g.addColorStop(1, green + "00");
-              c.fillStyle = g;
-              c.fillRect(-48, -220, 96, 275);
+              c.fillStyle = green + "99";
+              for (let k = -4; k <= 4; k++) {
+                const h = 75 + ((k * k * 32 + t * 190) % 180);
+                c.fillRect(k * 12, 55 - h, 6, h);
+              }
               ring(0, 50, 66 * pulse, 16 * pulse, green);
               sparks(t, green, true);
               if (!level) words(25, -75 * t, "+", 46, "#bbffac");
@@ -307,7 +310,7 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
               ring(0, 0, 61, 61, hue, 4);
               ring(0, 0, 55, 55, "#ffffca", 1);
               for (let j = 0; j < 6; j++)
-                glow(
+                burst(
                   58 * Math.cos(t * 4 + (j * tau) / 6),
                   58 * Math.sin(t * 4 + (j * tau) / 6),
                   16,
@@ -326,7 +329,7 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
                 const u = clamp(t / 0.4);
                 for (let j = 9; j >= 0; j--) {
                   const k = clamp(u - j * 0.012);
-                  glow(
+                  burst(
                     (sx - x) * (1 - k),
                     (sy - y) * (1 - k) - 110 * Math.sin(k * Math.PI),
                     48 - j * 4,
@@ -366,8 +369,6 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
                 for (const z of actor.id >= 0 ? [-21, 0, 21] : [0]) {
                   c.save();
                   c.translate(0, z);
-                  c.shadowBlur = 22;
-                  c.shadowColor = col;
                   c.fillStyle = col;
                   c.fill(
                     new Path2D("M-125 69 Q16 -163 127 -20 Q33 -85 -125 69"),
@@ -406,7 +407,7 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
                     2,
                   );
               if (q) {
-                glow(
+                burst(
                   0,
                   0,
                   Math.max(1, (spell ? 125 : 85) * Math.sin(Math.PI * q)),
@@ -443,12 +444,11 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
           }
           c.save();
           c.globalAlpha = Math.min(1, t * 8, (1 - t) * 6);
-          const bg = c.createLinearGradient(430, 0, 850, 0);
-          bg.addColorStop(0, "#21203400");
-          bg.addColorStop(0.5, "#20253ee8");
-          bg.addColorStop(1, "#21203400");
-          c.fillStyle = bg;
-          c.fillRect(430, 74, 420, 70);
+          c.fillStyle = "#2c1822";
+          c.fillRect(510, 76, 260, 64);
+          c.fillStyle = "#ffc648";
+          c.fillRect(510, 76, 260, 3);
+          c.fillRect(510, 137, 260, 3);
           words(640, 123, skill, 40, "#ffe67c");
           c.restore();
         },
