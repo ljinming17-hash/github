@@ -1,0 +1,1 @@
+{"name":"yuyi-changan","private":true,"type":"module","scripts":{"dev":"vite","build":"tsc --noEmit && vite build"},"dependencies":{"phaser":"3.90.0"},"devDependencies":{"vite":"^6.4.0","typescript":"^5.9.0"}}
