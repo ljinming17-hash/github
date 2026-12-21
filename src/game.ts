@@ -18,9 +18,12 @@ export function unit(id: number, level: number) {
 function pet(id: number, level: number) {
   return { id, level, xp: 0, hp: unit(id, level).max };
 }
+export type Encounter = { slot: number; id: number; level: number };
+export type SpawnState = { respawn: number; peace: number; generation: number };
 export function fresh(name: string, id: number, level = 1) {
   return {
     version: 3,
+    spawns: {} as Record<number, SpawnState>,
     name,
     id,
     level,
@@ -47,7 +50,7 @@ export function read(): Save | null {
       p.stats?.length === 4 &&
       Number.isFinite(p.x + p.y)
     )
-      return p;
+      return { ...p, spawns: p.spawns ?? {} };
   } catch {}
   return null;
 }
@@ -89,20 +92,13 @@ export type Cue = {
   crit?: boolean;
   log: string[];
 };
-export function fight(p: Save, ids: number[]) {
+export function fight(p: Save, foes: Encounter[]) {
   const lead = stats(p),
     hero = fighter(lead),
     companion = p.pets[p.active],
     ally = fighter(unit(companion.id, companion.level));
   ally.hp = companion.hp;
-  const enemies = ids.map((id, i) => {
-    const b = beasts[id],
-      f = fighter(
-        unit(id, b.min + Math.floor(Math.random() * (b.max - b.min + 1))),
-      );
-    if (ids.length > 1) f.name += i + 1;
-    return f;
-  });
+  const enemies = foes.map(({ id, level }) => fighter(unit(id, level)));
   const skills = moves[p.id],
     cd = [0, 0, 0, 0],
     log: string[] = [];
@@ -357,7 +353,7 @@ export function fight(p: Save, ids: number[]) {
       if (!hero.hp) state.result = "落败，返回长安";
       else if (!live().length) {
         const xp = enemies.reduce((sum, e) => sum + 95 + 5 * e.level, 0),
-          gold = 25 * ids.length;
+          gold = 25 * enemies.length;
         p.gold += gold;
         p.xp += xp;
         companion.xp += xp;

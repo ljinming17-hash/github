@@ -1,3 +1,5 @@
+import { patrols } from "../patrols";
+import type { Encounter } from "../game";
 import { stats, unit } from "../game";
 import beasts from "../data/beasts.json";
 import Phaser from "phaser";
@@ -102,23 +104,19 @@ export default class City extends Base {
       .setPadding(14, 10)
       .setVisible(false);
     let modal = false;
-    const start = (ids: number[]) => {
-      if (modal) return;
+    const start = (encounter: Encounter) => {
+      if (modal || actor.x < 1450) return;
       modal = true;
       p.x = actor.x;
       p.y = actor.y;
       save();
-      this.scene.start("Battle", { ids });
+      this.scene.start("Battle", { encounter });
     };
     const talk = (n: (typeof npcs)[number]) => {
       target = null;
-      bubble
-        .setText(n.name + " · " + n.line + "  【点击这里切磋】")
-        .setVisible(true);
+      bubble.setText(n.name + " · " + n.line).setVisible(true);
     };
-    bubble
-      .setInteractive({ useHandCursor: true })
-      .on("pointerdown", () => start([1]));
+
     npcs.forEach((n, i) => {
       this.person(
         n.x,
@@ -138,40 +136,7 @@ export default class City extends Base {
         .setInteractive({ useHandCursor: true })
         .on("pointerdown", () => talk(n));
     });
-    beasts.forEach((b, i) => {
-      const x = 1610 + i * 405,
-        y = 1040 + Math.sin(i * 2) * 55;
-      const sprite = this.beast(x, y, i).setDepth(y);
-      const tag = this.label(
-        x,
-        y - 91,
-        b.name + " Lv." + b.min,
-        20,
-        "#ffdc69",
-      ).setDepth(y + 0.1);
-      this.tweens.add({
-        targets: [
-          sprite,
-          tag,
-          this.monsterMark(x - tag.width / 2 - 18, y - 91).setDepth(y + 0.1),
-        ],
-        x: "+=40",
-        duration: 1800,
-        yoyo: true,
-        repeat: -1,
-      });
-      this.tweens.add({
-        targets: sprite,
-        y: y - 6,
-        duration: 240,
-        yoyo: true,
-        repeat: -1,
-      });
-      sprite
-        .setSize(86, 130)
-        .setInteractive({ useHandCursor: true })
-        .on("pointerdown", () => start([i]));
-    });
+    const checkContact = patrols(this, p, actor, start);
     const panel = (pets: boolean, page = 0) => {
       modal = true;
       actor.setVelocity(0, 0);
@@ -322,13 +287,12 @@ export default class City extends Base {
         });
       }
     };
-    ["宠", "属", "切", "路"].forEach((n, i) => {
+    ["宠", "属", "路"].forEach((n, i) => {
       const y = 175 + i * 64;
       box(1239, y, 54, 54, [0x985028, 0x246096, 0x8e3242, 0x346b42][i])
         .setInteractive({ useHandCursor: true })
         .on("pointerdown", () => {
           if (i < 2) panel(i === 0);
-          else if (i === 2) start([1]);
           else {
             const hint = text(640, 92, "沿石路向东 → 城外草原 → 城外山道");
             this.time.delayedCall(3000, () => hint.destroy());
@@ -337,7 +301,7 @@ export default class City extends Base {
       const glyph = [
         ["01010", "10101", "00000", "01110", "11011"],
         ["00100", "00100", "11111", "00100", "00100"],
-        ["00011", "00111", "10110", "01100", "10100"],
+
         ["11111", "10001", "10101", "10011", "11111"],
       ][i];
       glyph.forEach((row, j) =>
@@ -351,18 +315,11 @@ export default class City extends Base {
       text(
         1239,
         y + 13,
-        ["宠物", "属性", "切磋", "指路"][i] + (i === 1 && p.points ? "!" : ""),
+        ["宠物", "属性", "指路"][i] + (i === 1 && p.points ? "!" : ""),
         17,
       );
     });
-    hud.add(
-      this.add
-        .circle(1203, 647, 48, 0x943b29)
-        .setStrokeStyle(4, 0xffdb67)
-        .setInteractive({ useHandCursor: true })
-        .on("pointerdown", () => start([1])),
-    );
-    text(1203, 647, "切磋", 24);
+
     const pet = p.pets[p.active];
     box(131, 680, 234, 54);
     text(131, 680, "出战 · " + beasts[pet.id].name + " Lv." + pet.level);
@@ -383,8 +340,7 @@ export default class City extends Base {
         }
       },
     );
-    let distance = 0,
-      threshold = 120 + Math.random() * 230;
+
     let stalled = 0;
     let dir = "down",
       dirty = false,
@@ -437,16 +393,7 @@ export default class City extends Base {
       dot.setPosition(1078 + (x / W) * 192, 45 + (y / H) * 78);
       const area = x < 1450 ? 0 : x < 2670 ? 1 : 2;
       place.setText(["长安", "城外草原", "城外山道"][area]);
-      if (area && moving) distance += Math.hypot(x - p.x, y - p.y);
-      if (distance > threshold) {
-        const n = area === 1 ? 0 : 3;
-        start(
-          Array.from(
-            { length: 1 + Math.floor(Math.random() * 3) },
-            () => n + Math.floor(Math.random() * 3),
-          ),
-        );
-      }
+      if (checkContact()) return;
       p.x = x;
       p.y = y;
       dirty ||= moving;

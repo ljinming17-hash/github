@@ -1,5 +1,5 @@
 import { effects, type Figure } from "../effects";
-import type { Fighter } from "../game";
+import type { Fighter, Encounter } from "../game";
 import { battlefield } from "../map";
 import { Base, read, key } from "../ui";
 import { fight } from "../game";
@@ -8,9 +8,9 @@ export default class Battle extends Base {
   constructor() {
     super("Battle");
   }
-  create({ ids }: { ids: number[] }) {
+  create({ encounter }: { encounter: Encounter }) {
     const p = read()!,
-      f = fight(p, ids),
+      f = fight(p, [encounter]),
       { state: b } = f,
       { hero, ally, enemies } = b;
     battlefield(this);
@@ -22,6 +22,19 @@ export default class Battle extends Base {
       menu = false,
       busy = false;
     const lines: string[] = [];
+    const generation = p.spawns[encounter.slot]?.generation ?? 0;
+    function finish() {
+      if (!b.result) return;
+      const slot = encounter.slot,
+        now = Date.now();
+      const cleared = enemies[0].hp === 0 && hero.hp > 0;
+      p.spawns[slot] = {
+        generation: generation + Number(cleared),
+        respawn: cleared ? now + 20000 : 0,
+        peace: cleared ? 0 : now + 5000,
+      };
+      commit();
+    }
     function commit() {
       localStorage.setItem(key, JSON.stringify(p));
     }
@@ -83,7 +96,7 @@ export default class Battle extends Base {
         if (foe && !u.hp) return;
         const x = foe ? 190 + (i % 2) * 175 : u === hero ? 1035 : 949,
           y = foe
-            ? 340 + (i - (ids.length - 1) / 2) * 157
+            ? 340 + (i - (enemies.length - 1) / 2) * 157
             : u === hero
               ? 275
               : 480;
@@ -142,7 +155,17 @@ export default class Battle extends Base {
       if (b.result) {
         rect(640, 309, 650, 167);
         txt(640, 279, b.result, 24);
-        btn(640, 349, "返回地图", () => this.scene.start("City"), true, 182);
+        btn(
+          640,
+          349,
+          "返回地图",
+          () => {
+            finish();
+            this.scene.start("City");
+          },
+          true,
+          182,
+        );
         return;
       }
       const act = async (cmd: string) => {
@@ -162,7 +185,7 @@ export default class Battle extends Base {
           logText.setText(lines.slice(-5).join("\n"));
           await play(group);
         }
-        commit();
+        finish();
         busy = false;
         render();
       };
