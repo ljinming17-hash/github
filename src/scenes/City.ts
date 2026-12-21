@@ -1,4 +1,3 @@
-import skills from "../data/skills.json";
 import { patrols } from "../patrols";
 import type { Encounter } from "../game";
 import { stats, unit } from "../game";
@@ -320,39 +319,6 @@ export default class City extends Base {
       );
     });
 
-    const inspect = (i: number) => {
-      const skill = skills[p.id][i];
-      const hint = text(
-        640,
-        597,
-        skill.name +
-          " · " +
-          (skill.cd ? "冷却 " + skill.cd + " 回合" : "无冷却"),
-        20,
-      )
-        .setBackgroundColor("#291810")
-        .setPadding(10, 5);
-      this.time.delayedCall(1550, () => hint.destroy());
-    };
-    box(640, 681, 342, 74, 0x724322);
-    skills[p.id].forEach((skill, i) => {
-      const x = 517 + i * 82;
-      box(x, 681, 78, 68);
-      hud.add(
-        this.icon(x, 671, i)
-          .setInteractive({ useHandCursor: true })
-          .on("pointerdown", () => inspect(i)),
-      );
-      text(x, 704, skill.name, 16);
-      text(x - 28, 659, String(i + 1), 15);
-    });
-    [4, 5].forEach((v, i) =>
-      hud.add(
-        this.icon(1130 + 95 * i, 657, v, true)
-          .setInteractive({ useHandCursor: true })
-          .on("pointerdown", () => panel(i === 0)),
-      ),
-    );
     const pet = p.pets[p.active];
     box(131, 680, 234, 54);
     text(131, 680, "出战 · " + beasts[pet.id].name + " Lv." + pet.level);

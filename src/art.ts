@@ -1,3 +1,4 @@
+import schools from "./data/schools.json";
 import Phaser from "phaser";
 export const density = 2;
 export const ink = "#271933";
@@ -201,6 +202,181 @@ function creature(c: CanvasRenderingContext2D, id: number) {
       }
   }
 }
+function disciple(
+  c: CanvasRenderingContext2D,
+  id: number,
+  dir: string,
+  step: number,
+) {
+  const { rect: r, oval: o, line: l, ball: b } = pixels(c);
+  const snow = id === 0,
+    war = id === 1,
+    monk = id === 2,
+    veil = id === 3;
+  const skin = ["#ffe2c7", "#da8645", "#ffca8c", "#f5c4cd"][id];
+  const shade = ["#eeac90", "#984328", "#dd8c57", "#c785a5"][id];
+  const robe = ["#438de5", "#bd221d", "#719e9c", "#532781"][id];
+  const trim = ["#efffff", "#ff5720", "#c1ded0", "#eb88ff"][id];
+  const hair = ["#213565", "#401e25", "#f7b66b", "#592489"][id];
+  const glint = ["#5499d9", "#904134", "#ffeaa2", "#c158ec"][id];
+  const side = dir === "left" || dir === "right",
+    back = dir === "up";
+  const w = [6, 10, 8, 5][id];
+  c.translate(20, step ? -1 : 0);
+  if (dir === "left") c.scale(-1, 1);
+  for (const d of [-1, 1]) {
+    if (snow || veil) {
+      const a = d * (veil ? 11 : 9);
+      o(a, 20, 5, 12, ink);
+      o(a, 19, 4, 11, hair);
+      l(a - 1, 14, a + 1, 26, glint);
+      if (veil) {
+        l(a, 19, d * 16, 30, ink, 2);
+        l(a, 19, d * 16, 29, hair);
+      }
+    }
+    const y = 34 + d * step * 2;
+    r(d * (w - 2) - 2, 30, 5, y - 26, ink);
+    r(d * (w - 2) - 2, y, 4, 2, robe);
+    r(d * (w - 2) - 2, y, 3, 1, trim);
+  }
+  r(-w - 1, 21, w * 2 + 3, 14, ink);
+  r(-w, 22, w * 2 + 1, 12, robe);
+  for (const d of [-1, 1]) {
+    const a = d * (w + 2);
+    b(a, 27, war ? 5 : 3, war ? 6 : 5, ink, robe, trim);
+    r(a - 1, 30, 3, 2, skin);
+    if (war) {
+      b(a, 24, 5, 4, "#36182a", "#61333a", gold);
+      r(a - 2, 25, 5, 1, red);
+    } else r(a - 2, 28, 4, 2, trim);
+  }
+  l(-w, 23, 3, 32, trim, 2);
+  l(w - 1, 24, -3, 33, monk ? "#486877" : ink, 2);
+  r(-w, 29, 2 * w + 1, 3, ink);
+  r(-w, 30, 2 * w + 1, 1, war ? red : trim);
+  r(-1, 29, 3, 3, gold);
+  if (monk && !back)
+    for (const d of [-1, 1])
+      for (let j = 0; j < 4; j++) {
+        const x = d * (7 - j * 2),
+          y = 24 + j * 2;
+        o(x, y, 2, 2, "#4d2318");
+        r(x - 1, y - 1, 2, 2, "#cf762b");
+      }
+  if (war) {
+    for (let i = -11; i <= 10; i += 3)
+      l(i, 9, i + 2, 3 + (Math.abs(i) % 4), ink, 3);
+    r(-13, 8, 27, 14, ink);
+    r(-11, 6, 23, 6, hair);
+    for (let x = -10; x < 10; x += 4) r(x, 6, 2, 3, glint);
+    l(-10, 10, -17, 17, "#9c151d", 3);
+    l(-12, 11, -18, 11, red, 2);
+    r(-13, 9, 27, 5, "#9b171c");
+    r(-12, 9, 25, 2, "#ff4921");
+    r(-2, 10, 5, 3, gold);
+  } else if (monk) {
+    b(0, 14, 12, 11, shade, skin, "#fff0b2");
+    r(-7, 7, 4, 2, white);
+    r(-8, 9, 2, 1, white);
+  } else {
+    if (snow) {
+      b(0, 5, 5, 5, ink, hair, glint);
+      r(-6, 5, 13, 2, trim);
+    } else
+      for (const d of [-1, 1])
+        for (let j = 0; j < 9; j++) {
+          r(10 * d - j, 2 + j, j * 2 + 1, 1, ink);
+          if (j > 1) r(10 * d - j + 2, 2 + j, j * 2 - 3, 1, glint);
+        }
+    b(0, 14, 12, 11, ink, hair, glint);
+    for (const d of [-1, 1]) {
+      r(d * 10 - 1, 13, 3, 12, hair);
+      r(d * 10, 15, 1, 8, glint);
+    }
+  }
+  if (back) {
+    if (snow || veil) {
+      o(0, 21, 9, 9, ink);
+      o(0, 20, 8, 9, hair);
+      r(-5, 14, 2, 11, glint);
+    }
+    return;
+  }
+  c.translate(side ? 2 : 0, 0);
+  if (monk) {
+    for (const d of [-1, 1]) {
+      b(d * 11, 18, 2, 3, shade, skin, white);
+      r(d * 6 - 2, 20, 4, 1, "#f28762");
+    }
+    for (const x of [-3, 0, 3]) r(x, 9, 1, 1, shade);
+    r(0, 13, 1, 2, red);
+    r(-2, 21, 5, 1, "#9f4725");
+    r(-1, 22, 3, 1, "#9f4725");
+  } else {
+    // Half widths of the jaw at each row, from brow to chin.
+    const profile = war
+      ? [11, 11, 11, 11, 11, 11, 11, 11, 11, 10, 10, 9]
+      : veil
+        ? [9, 9, 9, 9, 9, 9, 8, 7, 6, 5, 3, 1]
+        : [9, 9, 9, 9, 9, 9, 8, 8, 7, 6, 5, 3];
+    profile.forEach((v, j) => {
+      r(-v - 1, 14 + j, 2 * v + 3, 1, ink);
+      r(-v, 13 + j, 2 * v + 1, 1, shade);
+      r(1 - v, 13 + j, 2 * v - 2, 1, skin);
+    });
+    if (war) {
+      r(-10, 22, 21, 3, "#7c3824");
+      r(-3, 22, 7, 1, ink);
+      r(-1, 19, 3, 2, "#af5525");
+      for (let j = -9; j <= 9; j += 2) {
+        r(j, 23 + (Math.abs(j) % 3) - 1, 1, 2, ink);
+      }
+    } else {
+      for (let x = -9; x <= 9; x++) {
+        const n = veil ? Math.floor((9 - x) / 3) : Math.floor(Math.abs(x) / 2);
+        r(x, 10, 1, n + 2, ink);
+        r(x, 9, 1, n + 2, hair);
+      }
+      r(-9, 9, 5, 1, glint);
+      if (snow) {
+        r(-12, 12, 6, 2, white);
+        r(-10, 10, 2, 6, trim);
+        r(-10, 12, 2, 2, gold);
+        r(-1, 22, 3, 1, "#a84253");
+      } else
+        for (let j = 0; j < 7; j++) {
+          const a = 8 - j;
+          r(-a, 20 + j, 2 * a + 1, 1, j % 3 ? "#341649" : "#762d97");
+        }
+    }
+  }
+  for (const d of [-1, 1]) {
+    const x = d * (war || monk ? 5 : 4);
+    if (war) {
+      l(d * 8 - 1, 13, d * 2 - 1, 15, ink, 2);
+      r(x - 2, 17, 5, 2, white);
+      r(x - 1, 17, 2, 3, ink);
+      l(d * 10, 18, d * 7, 23, hair, 2);
+    } else if (monk) {
+      r(x - 2, 14, 4, 1, "#984e2c");
+      r(x - 1, 17, 3, 1, ink);
+      r(x - 2, 18, 1, 1, ink);
+      r(x + 2, 18, 1, 1, ink);
+    } else if (veil) {
+      l(d * 8, 15, d * 2, 18, "#cb267d", 2);
+      l(d * 8, 16, d * 2, 19, ink);
+      r(x, 18, 2, 2, "#ee57f7");
+      r(x, 18, 1, 1, white);
+    } else {
+      r(x - 1, 15, 3, 1, "#855859");
+      r(x - 1, 17, 3, 4, ink);
+      r(x - 1, 17, 1, 1, white);
+      r(x, 20, 1, 1, "#3bbfff");
+      r(d * 6 - 1, 21, 3, 1, "#ff9993");
+    }
+  }
+}
 function human(
   c: CanvasRenderingContext2D,
   id: number,
@@ -279,7 +455,8 @@ export function avatar(
       const tex = scene.textures.createCanvas(key, 40, 40)!,
         c = tex.context;
       pixels(c).oval(20, 36, 13, 3, "#172b26a8");
-      if (color) human(c, id, color, dir, step);
+      if (color && schools[id]?.color === color) disciple(c, id, dir, step);
+      else if (color) human(c, id, color, dir, step);
       else creature(c, id);
       tex.refresh();
     }

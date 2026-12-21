@@ -17,10 +17,10 @@ export default class Choose extends Base {
       const x = 172 + i * 312,
         offset = -32;
       const panel = this.add
-        .rectangle(x, 330 + offset, 298, 324, 0x281915, 0.97)
+        .rectangle(x, 325 + offset, 298, 346, 0x281915, 0.97)
         .setStrokeStyle(2, 0xad815e)
         .setInteractive({ useHandCursor: true });
-      this.person(x, 268 + offset, s.color, i).setScale(1);
+      this.person(x, 271 + offset, s.color, i).setScale(1.5);
       this.label(x, 302 + offset, s.name, 32, s.color);
       this.label(x, 343 + offset, s.role);
       this.label(x, 392 + offset, s.desc, 18)
@@ -66,6 +66,6 @@ export default class Choose extends Base {
       if (e.key === "Enter" && !e.isComposing) enter();
     };
     this.button(640, 618, "进入长安", enter);
-    this.button(83, 84, "返回", () => this.scene.start("Start"), true, 122);
+    this.button(83, 65, "返回", () => this.scene.start("Start"), true, 122);
   }
 }
