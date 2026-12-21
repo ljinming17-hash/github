@@ -1,3 +1,6 @@
+import { effects, type Figure } from "../effects";
+import type { Fighter } from "../game";
+import { battlefield } from "../map";
 import { Base, read, key } from "../ui";
 import { fight } from "../game";
 import schools from "../data/schools.json";
@@ -10,7 +13,9 @@ export default class Battle extends Base {
       f = fight(p, ids),
       { state: b } = f,
       { hero, ally, enemies } = b;
-    this.add.image(80, -112, "town").setScale(4);
+    battlefield(this);
+    const figures = new Map<Fighter, Figure>();
+    const play = effects(this, figures);
     this.cameras.main.setBackgroundColor(0x8bcf41);
     const layer = this.add.container();
     let index = 0,
@@ -20,8 +25,10 @@ export default class Battle extends Base {
     function commit() {
       localStorage.setItem(key, JSON.stringify(p));
     }
+    let logText: Phaser.GameObjects.Text;
     const render = () => {
       layer.removeAll(true);
+      figures.clear();
       const txt = (x: number, y: number, s: string, size = 21, c = "#fff5cb") =>
         layer.add(this.label(x, y, s, size, c));
       const rect = (
@@ -55,7 +62,7 @@ export default class Battle extends Base {
         640,
         32,
         "第 " +
-          Math.max(1, b.round - Number(busy || !!b.result)) +
+          Math.max(1, b.round - Number(!!b.result)) +
           " 回合    出手顺序   " +
           f
             .order()
@@ -90,22 +97,21 @@ export default class Battle extends Base {
           u === hero
             ? this.person(x, y, schools[p.id].color, p.id)
             : this.beast(x, y, u.id);
-        layer.add(sprite.setScale(1.5).setAlpha(u.hp ? 1 : 0.4));
+        layer.add(sprite.setScale(1.5).setAlpha(u.hp ? 1 : 0));
         txt(
           x,
-          y - 119,
+          y - 130,
           (u === ally ? "宠·" : "") + u.name + " Lv." + u.level,
           21,
           foe ? "#ffe581" : "#7aff64",
         );
         rect(x, y + 21, 162, 23);
-        if (u.hp)
-          layer.add(
-            this.add
-              .rectangle(x - 79, y + 21, (158 * u.hp) / u.max, 18, 0xd22d29)
-              .setOrigin(0, 0.5),
-          );
-        txt(x, y + 20, u.hp + "/" + u.max, 17);
+        const bar = this.add
+          .rectangle(x - 79, y + 21, (158 * u.hp) / u.max, 18, 0xd22d29)
+          .setOrigin(0, 0.5);
+        const value = this.label(x, y + 20, u.hp + "/" + u.max, 17);
+        layer.add([bar, value]);
+        figures.set(u, { body: sprite, bar, value });
         const status = [
           u.shield ? "盾" + u.shield : "",
           u.regen ? "回春" + u.regen : "",
@@ -115,7 +121,7 @@ export default class Battle extends Base {
           u === hero ? "法力 " + b.mp : "",
         ].join(" ");
         txt(x, y + 48, status, 17);
-        if (foe && !busy)
+        if (foe && !busy && !b.result)
           layer.add(
             this.add
               .zone(x, y - 40, 172, 151)
@@ -127,7 +133,10 @@ export default class Battle extends Base {
           );
       });
       rect(640, 641, 1276, 154);
-      lines.slice(-5).forEach((l, i) => txt(640, 585 + i * 27, l, 20));
+      logText = this.label(640, 642, lines.slice(-5).join("\n"), 20).setAlign(
+        "center",
+      );
+      layer.add(logText);
       if (busy) return;
       if (b.result) {
         rect(640, 309, 650, 167);
@@ -135,21 +144,26 @@ export default class Battle extends Base {
         btn(640, 349, "返回地图", () => this.scene.start("City"), true, 182);
         return;
       }
-      const act = (cmd: string) => {
+      const act = async (cmd: string) => {
+        if (busy) return;
         busy = true;
         menu = false;
-        const n = b.log.length;
+        render();
+
         f.turn(cmd, index);
+        const queue = f.cues.slice();
+        while (queue.length) {
+          const event = queue.shift()!;
+          const group = [event];
+          if (["破军", "普渡"].includes(event.skill))
+            while (queue[0]?.skill === event.skill) group.push(queue.shift()!);
+          for (const e of group) lines.push(...e.log);
+          logText.setText(lines.slice(-5).join("\n"));
+          await play(group);
+        }
         commit();
-        const queue = b.log.slice(n);
-        const show = () => {
-          if (queue.length) {
-            lines.push(queue.shift()!);
-            this.time.delayedCall(225, show);
-          } else busy = false;
-          render();
-        };
-        show();
+        busy = false;
+        render();
       };
       if (menu) {
         rect(640, 302, 386, 397);

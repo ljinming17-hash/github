@@ -20,7 +20,7 @@ export default class City extends Base {
     const hero = this.person(p.x, p.y, s.color, p.id);
     const name = this.label(
       p.x,
-      p.y - 86,
+      p.y - 93,
       p.name + " Lv." + p.level,
       24,
       "#51ff37",
@@ -32,7 +32,12 @@ export default class City extends Base {
       .setCollideWorldBounds(true);
     actor.body!.setSize(26, 18);
     this.physics.add.collider(actor, walls);
-    this.cameras.main.setBounds(0, 0, W, H).startFollow(actor, true);
+    const follow = () =>
+      this.cameras.main.setScroll(
+        Phaser.Math.Clamp(actor.x - 640, 0, W - 1280),
+        Phaser.Math.Clamp(actor.y - 360, 0, H - 720),
+      );
+    follow();
     const keys = this.input.keyboard!.addKeys(
       "UP,DOWN,LEFT,RIGHT,W,A,S,D,E",
     ) as Record<string, Phaser.Input.Keyboard.Key>;
@@ -121,7 +126,7 @@ export default class City extends Base {
         ["#ff7841", "#629aff", "#ffcf32", "#ef63ad", "#ba89ff"][i],
         i,
       );
-      this.label(n.x, n.y - 84, n.name + " Lv." + n.level, 21, "#58ff42");
+      this.label(n.x, n.y - 91, n.name + " Lv." + n.level, 21, "#58ff42");
       this.add
         .zone(n.x, n.y - 48, 118, 112)
         .setInteractive({ useHandCursor: true })
@@ -131,7 +136,7 @@ export default class City extends Base {
       const x = 1610 + i * 405,
         y = 1040 + Math.sin(i * 2) * 55;
       const sprite = this.beast(x, y, i);
-      const tag = this.label(x, y - 82, b.name + " Lv." + b.min, 20, "#ffdc69");
+      const tag = this.label(x, y - 91, b.name + " Lv." + b.min, 20, "#ffdc69");
       this.tweens.add({
         targets: [sprite, tag],
         x: x + 40,
@@ -410,8 +415,9 @@ export default class City extends Base {
         dir,
         moving ? [0, 1, 0, -1][Math.floor(this.time.now / 105) % 4] : 0,
       );
+      follow();
       hero.setPosition(x, y).setDepth(y);
-      name.setPosition(x, y - 86).setDepth(y + 1);
+      name.setPosition(x, y - 93).setDepth(y + 1);
       dot.setPosition(1078 + (x / W) * 192, 45 + (y / H) * 78);
       const area = x < 1450 ? 0 : x < 2670 ? 1 : 2;
       place.setText(["长安", "城外草原", "城外山道"][area]);

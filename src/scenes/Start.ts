@@ -6,7 +6,7 @@ export default class Start extends Base {
   }
   create() {
     town(this);
-    this.cameras.main.centerOn(800, 1040);
+    this.cameras.main.setScroll(160, 680);
     this.add
       .rectangle(800, 947, 514, 144, 0x16574f)
       .setStrokeStyle(6, 0xffdb64);

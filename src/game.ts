@@ -79,7 +79,16 @@ function fighter(u: ReturnType<typeof unit>) {
     taunt: 0,
   };
 }
-type Fighter = ReturnType<typeof fighter>;
+export type Fighter = ReturnType<typeof fighter>;
+export type Cue = {
+  actor: Fighter;
+  target: Fighter;
+  skill: string;
+  hp: number;
+  amount?: number;
+  crit?: boolean;
+  log: string[];
+};
 export function fight(p: Save, ids: number[]) {
   const lead = stats(p),
     hero = fighter(lead),
@@ -97,6 +106,26 @@ export function fight(p: Save, ids: number[]) {
   const skills = moves[p.id],
     cd = [0, 0, 0, 0],
     log: string[] = [];
+  const cues: Cue[] = [];
+  let cursor = 0;
+  function cue(
+    actor: Fighter,
+    target: Fighter,
+    skill: string,
+    amount?: number,
+    crit = false,
+  ) {
+    cues.push({
+      actor,
+      target,
+      skill,
+      hp: target.hp,
+      amount,
+      crit,
+      log: log.slice(cursor),
+    });
+    cursor = log.length;
+  }
   const state = {
     hero,
     ally,
@@ -139,6 +168,7 @@ export function fight(p: Save, ids: number[]) {
           (guard && t === hero ? 0.5 : 1),
       ),
     );
+    const damage = hurt(t, n);
     log.push(
       a.name +
         " " +
@@ -147,20 +177,23 @@ export function fight(p: Save, ids: number[]) {
         t.name +
         (crit ? " 暴击" : "") +
         " −" +
-        hurt(t, n),
+        damage,
     );
+    cue(a, t, skill, -damage, crit);
   }
-  function heal(t: Fighter, n: number) {
+  function heal(t: Fighter, n: number, actor: Fighter, skill: string) {
     if (!t.hp) return;
     const val = Math.min(t.max - t.hp, Math.round(n));
     t.hp += val;
     log.push(t.name + " 气血 +" + val);
+    cue(actor, t, skill, val);
   }
   const chance = (t: Fighter) => 0.24 + 0.74 * (1 - t.hp / t.max);
   function turn(cmd: string, index: number) {
     if (state.result) return;
     const skill = skills.findIndex((s) => s.name === cmd);
     if (skill >= 0 && (cd[skill] || state.mp < cost(skill))) return;
+    cues.length = 0;
     guard = cmd === "防御";
     log.push("第 " + state.round + " 回合 · " + cmd);
     const lineup = order();
@@ -178,6 +211,7 @@ export function fight(p: Save, ids: number[]) {
           cd[skill] = skills[skill].cd + 1;
           state.mp -= cost(skill);
         }
+        const before = cues.length;
         switch (cmd) {
           case "逃跑":
             state.result = "已撤离";
@@ -187,7 +221,7 @@ export function fight(p: Save, ids: number[]) {
           case "道具":
             if (state.potions) {
               state.potions--;
-              heal(hero, hero.max * 0.35);
+              heal(hero, hero.max * 0.35, hero, cmd);
               state.mp = Math.min(lead.mp, state.mp + 40);
             }
             break;
@@ -221,10 +255,10 @@ export function fight(p: Save, ids: number[]) {
               .forEach((u) => hit(hero, u, 1.35, cmd));
             break;
           case "甘露":
-            heal(hero, hero.atk * 1.8);
+            heal(hero, hero.atk * 1.8, hero, cmd);
             break;
           case "普渡":
-            for (const u of [hero, ally]) heal(u, hero.atk * 1.4);
+            for (const u of [hero, ally]) heal(u, hero.atk * 1.4, hero, cmd);
             break;
           case "渡厄":
             if (!ally.hp) {
@@ -250,14 +284,26 @@ export function fight(p: Save, ids: number[]) {
               skill === 0 && p.id !== 1,
             );
         }
+        if (cues.length === before)
+          cue(
+            hero,
+            ["捕捉", "缚足", "封脉", "蚀骨毒"].includes(cmd)
+              ? t
+              : cmd === "渡厄"
+                ? ally
+                : hero,
+            cmd,
+            cmd === "渡厄" ? ally.hp : undefined,
+          );
         if (state.result) break;
       } else if (a === ally) {
         const move = beasts[a.id].skill;
         if (a.id === 0 && state.round % 3 === 1) {
           ally.taunt = tauntUntil(ally);
           log.push("小石灵使用嘲讽");
+          cue(ally, ally, "嘲讽");
         } else if (a.id === 3 && (hero.hp < hero.max || a.hp < a.max))
-          heal(hero.hp < hero.max ? hero : a, a.atk * 1.5);
+          heal(hero.hp < hero.max ? hero : a, a.atk * 1.5, a, move);
         else if (a.id === 1) {
           hit(a, t, 0.8, move);
           hit(a, t, 0.8, move);
@@ -287,6 +333,7 @@ export function fight(p: Save, ids: number[]) {
     if (!state.result) {
       for (const u of [hero, ally, ...enemies]) {
         if (u.hp && u.poison) {
+          const old = u.hp;
           u.poison--;
           log.push(
             u.name +
@@ -298,10 +345,11 @@ export function fight(p: Save, ids: number[]) {
                   : Math.round((hero.atk + lead.magic) * 0.65),
               ),
           );
+          cue(u, u, "中毒", u.hp - old);
         }
         if (u.regen) {
           u.regen--;
-          heal(u, hero.atk * 0.8);
+          heal(u, hero.atk * 0.8, u, "回春诀");
         }
         if (u.slow) u.slow--;
         if (u.taunt <= state.round) u.taunt = 0;
@@ -317,11 +365,15 @@ export function fight(p: Save, ids: number[]) {
         while (p.xp >= 100 * p.level) {
           p.xp -= 100 * p.level++;
           p.points += 5;
+          cue(hero, hero, "升级");
           state.result += "  升级 +5点";
         }
         while (companion.xp >= 80 * companion.level) {
           companion.xp -= 80 * companion.level++;
-          if (ally.hp) ally.hp += 24;
+          if (ally.hp) {
+            ally.hp += 24;
+            cue(ally, ally, "升级");
+          }
         }
       }
     }
@@ -338,5 +390,5 @@ export function fight(p: Save, ids: number[]) {
   function cost(i: number) {
     return i ? 12 : 0;
   }
-  return { state, turn, order, chance, cost };
+  return { cues, state, turn, order, chance, cost };
 }
