@@ -121,6 +121,7 @@ export default class Battle extends Base {
           u === hero ? "法力 " + b.mp : "",
         ].join(" ");
         txt(x, y + 48, status, 17);
+        if (foe) layer.add(this.monsterMark(x - 95, y - 130));
         if (foe && !busy && !b.result)
           layer.add(
             this.add

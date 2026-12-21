@@ -93,7 +93,7 @@ export default class City extends Base {
       );
     });
     box(1174, 66, 198, 120);
-    hud.add(this.add.image(1174, 84, "town").setDisplaySize(192, 78));
+    hud.add(this.add.image(1174, 84, "overview").setDisplaySize(192, 78));
     const place = text(1174, 25, "长安");
     const dot = this.add.circle(0, 0, 6, 0xfffc14).setStrokeStyle(2, 0xc34215);
     hud.add(dot);
@@ -125,8 +125,14 @@ export default class City extends Base {
         n.y,
         ["#ff7841", "#629aff", "#ffcf32", "#ef63ad", "#ba89ff"][i],
         i,
-      );
-      this.label(n.x, n.y - 91, n.name + " Lv." + n.level, 21, "#58ff42");
+      ).setDepth(n.y);
+      this.label(
+        n.x,
+        n.y - 91,
+        n.name + " Lv." + n.level,
+        21,
+        "#58ff42",
+      ).setDepth(n.y + 0.1);
       this.add
         .zone(n.x, n.y - 48, 118, 112)
         .setInteractive({ useHandCursor: true })
@@ -135,11 +141,21 @@ export default class City extends Base {
     beasts.forEach((b, i) => {
       const x = 1610 + i * 405,
         y = 1040 + Math.sin(i * 2) * 55;
-      const sprite = this.beast(x, y, i);
-      const tag = this.label(x, y - 91, b.name + " Lv." + b.min, 20, "#ffdc69");
+      const sprite = this.beast(x, y, i).setDepth(y);
+      const tag = this.label(
+        x,
+        y - 91,
+        b.name + " Lv." + b.min,
+        20,
+        "#ffdc69",
+      ).setDepth(y + 0.1);
       this.tweens.add({
-        targets: [sprite, tag],
-        x: x + 40,
+        targets: [
+          sprite,
+          tag,
+          this.monsterMark(x - tag.width / 2 - 18, y - 91).setDepth(y + 0.1),
+        ],
+        x: "+=40",
         duration: 1800,
         yoyo: true,
         repeat: -1,

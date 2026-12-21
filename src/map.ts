@@ -2,12 +2,24 @@ import Phaser from "phaser";
 import { brush } from "./art";
 export const W = 4000,
   H = 1600;
+type Prop = {
+  key: string;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  feet: number;
+  gap: number;
+};
+const props: Prop[] = [];
 const blocks: number[][] = [],
   lights: number[][] = [],
   ponds: number[][] = [];
 function atmosphere(scene: Phaser.Scene, arena = false) {
   for (const [x, y] of arena ? [] : lights) {
-    const a = scene.add.circle(x * 4, y * 4, 28, 0xffb437, 0.15);
+    const a = scene.add
+      .circle(x * 4, y * 4, 28, 0xffb437, 0.15)
+      .setDepth(scene.scene.key === "Start" ? -1 : y * 4 + 98);
     scene.tweens.add({
       targets: a,
       alpha: 0.04,
@@ -27,6 +39,7 @@ function atmosphere(scene: Phaser.Scene, arena = false) {
         0xffffdd,
         0,
       );
+      if (!arena) a.setDepth(scene.scene.key === "Start" ? -1 : y * 4 + 1);
       scene.tweens.add({
         targets: a,
         alpha: 0.9,
@@ -65,7 +78,17 @@ export function town(scene: Phaser.Scene) {
   const walls = scene.physics.add.staticGroup();
   for (const [x, y, w, h] of blocks)
     walls.add(scene.add.zone(x * 4, y * 4, w * 4, h * 4));
-  scene.add.image(0, 0, "town").setOrigin(0).setDisplaySize(W, H);
+  scene.add
+    .image(0, 0, "town")
+    .setOrigin(0)
+    .setDisplaySize(W, H)
+    .setDepth(-3000);
+  for (const p of props)
+    scene.add
+      .image(p.left * 4, p.top * 4, p.key)
+      .setOrigin(0)
+      .setScale(0.5)
+      .setDepth(p.feet * 4 - (scene.scene.key === "Start" ? 2000 : 0));
   atmosphere(scene);
   return walls;
 }
@@ -78,17 +101,9 @@ function paint(scene: Phaser.Scene, arena = false) {
   const canvas = document.createElement("canvas");
   canvas.width = arena ? 2560 : W * 2;
   canvas.height = arena ? 1440 : H * 2;
-  const c = canvas.getContext("2d")!;
+  let c = canvas.getContext("2d")!;
   c.scale(8, 8);
-  const {
-    oval: o,
-    line: l,
-    box: b,
-    grad: g,
-    shadow,
-    path,
-    ink,
-  } = brush(c, 0.49);
+  let { oval: o, line: l, box: b, grad: g, shadow, path, ink } = brush(c, 0.49);
   let seed = 31;
   const r = (n: number) =>
     Math.floor(((seed = (seed * 16807) % 2147483647) / 2147483647) * n);
@@ -125,12 +140,12 @@ function paint(scene: Phaser.Scene, arena = false) {
     pond(155, 30);
     for (const [x, y] of [
       [14, 29],
-      [56, 22],
-      [99, 33],
-      [217, 28],
-      [257, 24],
-      [295, 34],
-      [322, 63],
+      [66, 23],
+
+      [231, 28],
+      [273, 24],
+      [312, 78],
+      [318, 32],
       [-8, 82],
       [8, 153],
       [310, 159],
@@ -214,7 +229,7 @@ function paint(scene: Phaser.Scene, arena = false) {
       o(x, y, 0.4 + r(8) / 10, 0.54, "#9a863caa");
   }
   function fruit(x: number, y: number) {
-    if (!arena) blocks.push([x, y - 7, 24, 19]);
+    if (!arena) blocks.push([x, y - 2, 14, 6]);
     at(x, y, () => {
       shadow(0, 0, 24, 6);
       path(
@@ -307,7 +322,7 @@ function paint(scene: Phaser.Scene, arena = false) {
     });
   }
   function house(x: number, y: number) {
-    blocks.push([x, y - 23, 72, 51]);
+    blocks.push([x, y - 11, 70, 24]);
     at(x, y, () => {
       shadow(0, 0, 48, 11);
       b(-35, -35, 70, 36, g(0, -28, 2, 26, "#643321", "#d59049", "#f6c780"));
@@ -351,7 +366,6 @@ function paint(scene: Phaser.Scene, arena = false) {
       b(-34, -55, 68, 4, straw ? "#ad6b2c" : "#40566b");
       l("M-33 -54h66", "#f9d9a7", 0.58);
     });
-    for (const d of [-1, 1]) lamp(x + d * 38, y + 4);
   }
   function pond(x: number, y: number) {
     if (!arena) {
@@ -411,7 +425,7 @@ function paint(scene: Phaser.Scene, arena = false) {
       );
   }
   function decor(x: number, y: number, i: number) {
-    blocks.push([x, y - 3, 18, 10]);
+    blocks.push([x, y - 3, [26, 37, 36, 21, 6, 22][i], 9]);
     at(x, y, () => {
       shadow(0, 0, 19, 5);
       if (i === 0) {
@@ -486,65 +500,137 @@ function paint(scene: Phaser.Scene, arena = false) {
       }
     });
   }
-  const rand = r;
-  for (let x = 32; x < 1000; x += 40) {
+  scene.textures.addCanvas("town", canvas);
+  const mini = document.createElement("canvas");
+  mini.width = 768;
+  mini.height = 312;
+  const preview = mini.getContext("2d")!;
+  preview.drawImage(canvas, 0, 0, 768, 312);
+  preview.scale(0.768, 0.78);
+  // Layout units are four world pixels. Keep the whole silhouette clear,
+  // while physics only blocks the solid base of each prop.
+  function place(
+    x: number,
+    y: number,
+    half: number,
+    up: number,
+    down: number,
+    draw: () => void,
+    gap = 2,
+    feet = y,
+  ) {
+    const p = {
+      key: "prop-" + props.length,
+      left: x - half,
+      top: y - up,
+      right: x + half,
+      bottom: y + down,
+      gap,
+      feet,
+    };
     if (
-      Math.abs(x - 195) < 40 ||
-      Math.abs(x - 520) < 33 ||
-      Math.abs(x - 850) < 32
+      props.some((a) => {
+        const pad = Math.max(a.gap, gap);
+        return (
+          p.left < a.right + pad &&
+          p.right + pad > a.left &&
+          p.top < a.bottom + pad &&
+          p.bottom + pad > a.top
+        );
+      })
     )
-      continue;
-    for (const y of [45, 103, 379]) fruit(x, y + rand(15));
-    if (x > 360 || x < 60) {
-      fruit(x, 204 + rand(10));
-      fruit(x, 331 + rand(13));
-      if (x % 80 === 32) {
-        fence(x, 300, x > 700);
-        decor(x, 173, rand(6));
+      return;
+    const tile = document.createElement("canvas");
+    tile.width = half * 16;
+    tile.height = (up + down) * 8;
+    c = tile.getContext("2d")!;
+    c.setTransform(8, 0, 0, 8, -p.left * 8, -p.top * 8);
+    ({ oval: o, line: l, box: b, grad: g, shadow, path, ink } = brush(c, 0.49));
+    draw();
+    scene.textures.addCanvas(p.key, tile);
+    preview.drawImage(tile, p.left, p.top, half * 2, up + down);
+    props.push(p);
+  }
+  function wheel() {
+    at(104, 315, () => {
+      for (let i = 0; i < 10; i++) {
+        c.rotate(Math.PI / 5);
+        b(-1, -19, 2, 20, wood);
+        b(-3, -21, 6, 4, "#c79a5b");
       }
+      c.beginPath();
+      c.arc(0, 0, 17, 0, 7);
+      c.lineWidth = 3;
+      c.strokeStyle = "#683916";
+      c.stroke();
+      o(0, 0, 4, 4, "#f1b84f", true);
+    });
+  }
+  for (const x of [112, 275, 445, 765])
+    place(x, 199, 59, 57, 15, () => house(x, 199), 7);
+  for (const [x, y] of [
+    [90, 325],
+    [344, 325],
+    [640, 325],
+    [920, 325],
+    [369, 173],
+    [610, 116],
+    [885, 92],
+  ]) {
+    place(
+      x,
+      y,
+      51,
+      30,
+      28,
+      () => {
+        pond(x, y);
+        if (x === 90) wheel();
+      },
+      2,
+      y + 22,
+    );
+  }
+  for (const [x, y, i] of [
+    [45, 282, 0],
+    [309, 256, 1],
+    [220, 366, 2],
+    [170, 380, 3],
+    [388, 222, 4],
+    [159, 126, 5],
+  ]) {
+    place(x, y, 24, [46, 34, 21, 16, 24, 36][i], 7, () => decor(x, y, i));
+  }
+  for (const x of [105, 251]) place(x, 286, 10, 36, 5, () => lamp(x, 286));
+  const rail = (x: number, y: number, stone = false) =>
+    place(x, y, 34, 12, 5, () => fence(x, y, stone));
+  rail(108, 233);
+  rail(316, 371, true);
+  rail(110, 377);
+  const tree = (x: number, y: number) =>
+    place(x, y, 29, 41, 9, () => fruit(x, y));
+  for (const [x, y] of [
+    [22, 219],
+    [172, 331],
+    [262, 334],
+    [189, 144],
+    [90, 125],
+    [274, 125],
+    [367, 255],
+    [28, 382],
+    [230, 390],
+    [340, 281],
+    [410, 317],
+  ])
+    tree(x, y);
+  for (let x = 32; x < 1000; x += 65) {
+    if ([195, 520, 850].some((a) => Math.abs(x - a) < 32)) continue;
+    for (const y of [45, 106, 204, 332, 386]) tree(x, y + r(5));
+    if (x > 350) {
+      rail(x, 294, x > 700);
+      const i = r(6);
+      place(x, 158, 24, 45, 7, () => decor(x, 158, i));
     }
   }
-  for (const x of [112, 275, 445, 765]) house(x, 199);
-  for (const x of [90, 344, 640, 920]) pond(x, 325);
-  pond(369, 173);
-  pond(610, 116);
-  pond(885, 92);
-  for (const [x, y] of [
-    [52, 224],
-    [161, 206],
-    [233, 204],
-    [317, 219],
-    [144, 336],
-    [260, 332],
-    [310, 347],
-    [125, 135],
-    [268, 139],
-    [399, 211],
-  ])
-    fruit(x, y);
-  fence(109, 219);
-  fence(293, 303, true);
-  fence(130, 299);
-  decor(87, 296, 0);
-  decor(297, 232, 1);
-  decor(210, 319, 2);
-  decor(167, 329, 3);
-  decor(280, 279, 4);
-  decor(235, 221, 5);
-  for (const x of [128, 268]) lamp(x, 293);
-
-  at(104, 315, () => {
-    for (let i = 0; i < 10; i++) {
-      c.rotate(Math.PI / 5);
-      b(-1, -19, 2, 20, wood);
-      b(-3, -21, 6, 4, "#c79a5b");
-    }
-    c.beginPath();
-    c.arc(0, 0, 17, 0, 7);
-    c.lineWidth = 3;
-    c.strokeStyle = "#683916";
-    c.stroke();
-    o(0, 0, 4, 4, "#f1b84f", true);
-  });
-  scene.textures.addCanvas("town", canvas);
+  scene.textures.addCanvas("overview", mini);
 }
