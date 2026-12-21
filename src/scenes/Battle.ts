@@ -1,0 +1,199 @@
+import { Base, read, key } from "../ui";
+import { fight } from "../game";
+import schools from "../data/schools.json";
+export default class Battle extends Base {
+  constructor() {
+    super("Battle");
+  }
+  create({ ids }: { ids: number[] }) {
+    const p = read()!,
+      f = fight(p, ids),
+      { state: b } = f,
+      { hero, ally, enemies } = b;
+    this.add.image(80, -112, "town").setScale(4);
+    this.cameras.main.setBackgroundColor(0x8bcf41);
+    const layer = this.add.container();
+    let index = 0,
+      menu = false,
+      busy = false;
+    const lines: string[] = [];
+    function commit() {
+      localStorage.setItem(key, JSON.stringify(p));
+    }
+    const render = () => {
+      layer.removeAll(true);
+      const txt = (x: number, y: number, s: string, size = 21, c = "#fff5cb") =>
+        layer.add(this.label(x, y, s, size, c));
+      const rect = (
+        x: number,
+        y: number,
+        w: number,
+        h: number,
+        c = 0x143c3b,
+      ) => {
+        const a = this.add
+          .rectangle(x, y, w, h, c, 0.96)
+          .setStrokeStyle(2, 0xffda70);
+        layer.add(a);
+        return a;
+      };
+      function btn(
+        x: number,
+        y: number,
+        s: string,
+        fn: () => void,
+        on = true,
+        w = 114,
+      ) {
+        const a = rect(x, y, w, 54, on ? 0x14695d : 0x555f65);
+        if (on && !busy)
+          a.setInteractive({ useHandCursor: true }).on("pointerdown", fn);
+        txt(x, y, s, 22, on ? "#fff9da" : "#b8c3c7");
+      }
+      rect(640, 32, 1276, 60);
+      txt(
+        640,
+        32,
+        "第 " +
+          Math.max(1, b.round - Number(busy || !!b.result)) +
+          " 回合    出手顺序   " +
+          f
+            .order()
+            .map(
+              (u) =>
+                (u === ally ? "宠·" : "") +
+                u.name +
+                " " +
+                Math.round(u.speed / (u.slow ? 2 : 1)),
+            )
+            .join("  ›  "),
+        22,
+      );
+      if (!enemies[index]?.hp) index = enemies.findIndex((e) => e.hp);
+      const target = enemies[index];
+      [...enemies, hero, ally].forEach((u, i) => {
+        const foe = i < enemies.length;
+        if (foe && !u.hp) return;
+        const x = foe ? 190 + (i % 2) * 175 : u === hero ? 1035 : 949,
+          y = foe
+            ? 340 + (i - (ids.length - 1) / 2) * 157
+            : u === hero
+              ? 275
+              : 480;
+        if (i === index)
+          layer.add(
+            this.add
+              .ellipse(x, y, 150, 42, 0xffdb40, 0.6)
+              .setStrokeStyle(4, 0xfffdb5),
+          );
+        const sprite =
+          u === hero
+            ? this.person(x, y, schools[p.id].color, p.id)
+            : this.beast(x, y, u.id);
+        layer.add(sprite.setScale(1.5).setAlpha(u.hp ? 1 : 0.4));
+        txt(
+          x,
+          y - 119,
+          (u === ally ? "宠·" : "") + u.name + " Lv." + u.level,
+          21,
+          foe ? "#ffe581" : "#7aff64",
+        );
+        rect(x, y + 21, 162, 23);
+        if (u.hp)
+          layer.add(
+            this.add
+              .rectangle(x - 79, y + 21, (158 * u.hp) / u.max, 18, 0xd22d29)
+              .setOrigin(0, 0.5),
+          );
+        txt(x, y + 20, u.hp + "/" + u.max, 17);
+        const status = [
+          u.shield ? "盾" + u.shield : "",
+          u.regen ? "回春" + u.regen : "",
+          u.poison ? "毒" + u.poison : "",
+          u.slow ? "缓" + u.slow : "",
+          u.seal ? "封" : "",
+          u === hero ? "法力 " + b.mp : "",
+        ].join(" ");
+        txt(x, y + 48, status, 17);
+        if (foe && !busy)
+          layer.add(
+            this.add
+              .zone(x, y - 40, 172, 151)
+              .setInteractive({ useHandCursor: true })
+              .on("pointerdown", () => {
+                index = i;
+                render();
+              }),
+          );
+      });
+      rect(640, 641, 1276, 154);
+      lines.slice(-5).forEach((l, i) => txt(640, 585 + i * 27, l, 20));
+      if (busy) return;
+      if (b.result) {
+        rect(640, 309, 650, 167);
+        txt(640, 279, b.result, 24);
+        btn(640, 349, "返回地图", () => this.scene.start("City"), true, 182);
+        return;
+      }
+      const act = (cmd: string) => {
+        busy = true;
+        menu = false;
+        const n = b.log.length;
+        f.turn(cmd, index);
+        commit();
+        const queue = b.log.slice(n);
+        const show = () => {
+          if (queue.length) {
+            lines.push(queue.shift()!);
+            this.time.delayedCall(225, show);
+          } else busy = false;
+          render();
+        };
+        show();
+      };
+      if (menu) {
+        rect(640, 302, 386, 397);
+        txt(640, 143, "门派技能 · 法力 " + b.mp);
+        b.skills.forEach(({ name }, i) => {
+          const cd = b.cd[i],
+            cost = f.cost(i);
+          btn(
+            640,
+            202 + i * 64,
+            name + (cd ? "   冷却 " + cd + " 回合" : "   法力 " + cost),
+            () => act(name),
+            !cd && b.mp >= cost && (name !== "渡厄" || !ally.hp),
+            326,
+          );
+        });
+        btn(640, 460, "返回", () => {
+          menu = false;
+          render();
+        });
+      } else {
+        txt(640, 145, "点击敌人选定目标", 19);
+        txt(
+          640,
+          178,
+          target.name +
+            " · " +
+            (target.id === 5
+              ? "不可捕捉"
+              : "捕捉率 " + Math.round(f.chance(target) * 100) + "%"),
+          22,
+        );
+        btn(640, 258, "攻击", () => act("攻击"));
+        btn(515, 324, "道具 ×" + b.potions, () => act("道具"), !!b.potions);
+        btn(640, 324, "技能", () => {
+          menu = true;
+          render();
+        });
+        btn(765, 324, "捕捉", () => act("捕捉"), target.id !== 5);
+        btn(640, 390, "防御", () => act("防御"));
+        btn(640, 487, "逃跑", () => act("逃跑"));
+      }
+    };
+    lines.push("点击左侧敌人选择目标。道具回复 35% 气血及 40 法力。");
+    render();
+  }
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "name": "小石灵",
+    "hp": 185,
+    "atk": 41,
+    "def": 36,
+    "speed": 28,
+    "skill": "嘲讽",
+    "color": "#abb4ca",
+    "min": 1,
+    "max": 2,
+    "area": "城外草原"
+  },
+  {
+    "name": "疾风兔",
+    "hp": 116,
+    "atk": 44,
+    "def": 13,
+    "speed": 110,
+    "skill": "连击",
+    "color": "#fff0d7",
+    "min": 2,
+    "max": 3,
+    "area": "城外草原"
+  },
+  {
+    "name": "火尾狐",
+    "hp": 130,
+    "atk": 58,
+    "def": 15,
+    "speed": 63,
+    "skill": "火球",
+    "color": "#ff762b",
+    "min": 4,
+    "max": 5,
+    "area": "城外草原"
+  },
+  {
+    "name": "水泡龟",
+    "hp": 210,
+    "atk": 45,
+    "def": 40,
+    "speed": 34,
+    "skill": "回血",
+    "color": "#36d8ec",
+    "min": 6,
+    "max": 7,
+    "area": "城外山道"
+  },
+  {
+    "name": "雷纹猫",
+    "hp": 156,
+    "atk": 53,
+    "def": 22,
+    "speed": 80,
+    "skill": "雷击",
+    "color": "#ffdb32",
+    "min": 7,
+    "max": 9,
+    "area": "城外山道"
+  },
+  {
+    "name": "紫角蝠",
+    "hp": 170,
+    "atk": 55,
+    "def": 25,
+    "speed": 74,
+    "skill": "毒牙",
+    "color": "#bc7aff",
+    "min": 9,
+    "max": 10,
+    "area": "城外山道"
+  }
+]

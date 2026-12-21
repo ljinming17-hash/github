@@ -1,3 +1,5 @@
+import { stats, unit } from "../game";
+import beasts from "../data/beasts.json";
 import Phaser from "phaser";
 import { Base, key, read } from "../ui";
 import schools from "../data/schools.json";
@@ -35,52 +37,83 @@ export default class City extends Base {
       "UP,DOWN,LEFT,RIGHT,W,A,S,D,E",
     ) as Record<string, Phaser.Input.Keyboard.Key>;
     let target: Phaser.Math.Vector2 | null = null;
-    const hud = this.add.container(0, 0).setScrollFactor(0).setDepth(5000);
-    const box = (
-      x: number,
-      y: number,
-      w: number,
-      h: number,
-      col: number,
-      border = 0,
-    ) => {
-      const b = this.add
-        .rectangle(x, y, w, h, col)
-        .setStrokeStyle(border, 0xffdc7b);
-      hud.add(b);
-      return b;
+    const hud = {
+      add: (
+        o:
+          | Phaser.GameObjects.Sprite
+          | Phaser.GameObjects.Container
+          | Phaser.GameObjects.Image
+          | Phaser.GameObjects.Shape
+          | Phaser.GameObjects.Text,
+      ) => o.setScrollFactor(0).setDepth(5000),
     };
-    const text = (x: number, y: number, t: string, size = 22) =>
-      hud.add(this.label(x, y, t, size));
-    box(177, 65, 348, 124, 0x163e46, 3);
-    hud.add(this.add.circle(59, 61, 49, 0x87c3bf).setStrokeStyle(4, 0xffda65));
-    hud.add(this.person(59, 102, s.color, p.id).setScale(1.28));
-    text(222, 21, s.name + " Lv." + p.level + "  金币120", 20);
-    [0xe63931, 0x2379fa, 0xffca39].forEach((color, i) => {
-      const y = 49 + 29 * i;
-      box(226, y, 217, 23, 0x0e2025);
-      if (i < 2) box(226, y, 212, 19, color);
-      text(226, y, [s.hp + "/" + s.hp, "100/100", "0/100"][i], 17);
+    const info = stats(p);
+    const box = (x: number, y: number, w: number, h: number, c = 0x123e43) => {
+      const r = this.add.rectangle(x, y, w, h, c).setStrokeStyle(2, 0xffdb73);
+      hud.add(r);
+      return r;
+    };
+    const text = (x: number, y: number, t: string, n = 19) => {
+      const l = this.label(x, y, t, n);
+      hud.add(l);
+      return l;
+    };
+    box(167, 60, 322, 108);
+    hud.add(this.add.circle(56, 60, 44, 0x74bfb5).setStrokeStyle(3, 0xffdf77));
+    hud.add(this.person(56, 95, s.color, p.id));
+    text(211, 23, s.name + " Lv." + p.level + "  金币 " + p.gold);
+    [0xe5362b, 0x227ded, 0xffc123].forEach((c, i) => {
+      const y = 47 + i * 24;
+      box(212, y, 204, 21);
+      hud.add(
+        this.add
+          .rectangle(
+            112,
+            y,
+            200 * (i === 2 ? p.xp / (p.level * 100) : 1),
+            17,
+            c,
+          )
+          .setOrigin(0, 0.5),
+      );
+      text(
+        212,
+        y,
+        [
+          "气血 " + info.max + "/" + info.max,
+          "法力 " + info.mp + "/" + info.mp,
+          "经验 " + p.xp + "/" + p.level * 100,
+        ][i],
+        16,
+      );
     });
-    hud.add(this.add.image(638, 96, "town").setDisplaySize(150, 132));
-    hud.add(
-      this.add.rectangle(638, 82, 154, 160, 0, 0).setStrokeStyle(4, 0xffda75),
-    );
-    box(638, 18, 150, 28, 0x123d43);
-    text(638, 17, "长安");
-    const dot = this.add.circle(0, 0, 7, 0xfffa00).setStrokeStyle(2, 0xb93400);
+    box(1174, 66, 198, 120);
+    hud.add(this.add.image(1174, 84, "town").setDisplaySize(192, 78));
+    const place = text(1174, 25, "长安");
+    const dot = this.add.circle(0, 0, 6, 0xfffc14).setStrokeStyle(2, 0xc34215);
     hud.add(dot);
-    const bubble = this.label(360, 300, "", 24)
-      .setBackgroundColor("#163e46")
+    const bubble = text(640, 165, "", 22)
+      .setBackgroundColor("#123c38")
       .setPadding(14, 10)
       .setVisible(false);
-    hud.add(bubble);
-    let active: (typeof npcs)[number] | null = null;
+    let modal = false;
+    const start = (ids: number[]) => {
+      if (modal) return;
+      modal = true;
+      p.x = actor.x;
+      p.y = actor.y;
+      save();
+      this.scene.start("Battle", { ids });
+    };
     const talk = (n: (typeof npcs)[number]) => {
       target = null;
-      active = n;
-      bubble.setText(n.name + "  " + n.line).setVisible(true);
+      bubble
+        .setText(n.name + " · " + n.line + "  【点击这里切磋】")
+        .setVisible(true);
     };
+    bubble
+      .setInteractive({ useHandCursor: true })
+      .on("pointerdown", () => start([1]));
     npcs.forEach((n, i) => {
       this.person(
         n.x,
@@ -88,55 +121,255 @@ export default class City extends Base {
         ["#ff7841", "#629aff", "#ffcf32", "#ef63ad", "#ba89ff"][i],
         i,
       );
-      this.label(n.x, n.y - 86, n.name + " Lv." + n.level, 23, "#54ff36");
+      this.label(n.x, n.y - 84, n.name + " Lv." + n.level, 21, "#58ff42");
       this.add
         .zone(n.x, n.y - 48, 118, 112)
         .setInteractive({ useHandCursor: true })
         .on("pointerdown", () => talk(n));
     });
-    box(360, 1233, 720, 94, 0x11333a);
-    for (let i = 0; i <= 9; i++) {
-      const x = 42 + 71 * i;
-      box(x, 1233, 66, 82, 0x28646a, 3)
-        .setInteractive()
-        .on("pointerdown", () => {
-          active = null;
-          bubble.setPosition(360, 1135).setText("暂未开放").setVisible(true);
-          this.time.delayedCall(900, () => {
-            if (!active) bubble.setVisible(false);
-          });
-        });
-      if (!i) {
-        text(x, 1233, "菜单", 24);
-        continue;
-      }
-      const icon = ["", "⚔", "盾", "袋", "卷", "✦", "药", "信", "友", "图"][i];
-      hud.add(
-        this.label(x, 1221, icon, 32, ["#ffdb52", "#ff9370", "#a9ff88"][i % 3]),
+    beasts.forEach((b, i) => {
+      const x = 1610 + i * 405,
+        y = 1040 + Math.sin(i * 2) * 55;
+      const sprite = this.beast(x, y, i);
+      const tag = this.label(x, y - 82, b.name + " Lv." + b.min, 20, "#ffdc69");
+      this.tweens.add({
+        targets: [sprite, tag],
+        x: x + 40,
+        duration: 1800,
+        yoyo: true,
+        repeat: -1,
+      });
+      this.tweens.add({
+        targets: sprite,
+        y: y - 6,
+        duration: 240,
+        yoyo: true,
+        repeat: -1,
+      });
+      sprite
+        .setSize(86, 130)
+        .setInteractive({ useHandCursor: true })
+        .on("pointerdown", () => start([i]));
+    });
+    const panel = (pets: boolean, page = 0) => {
+      modal = true;
+      actor.setVelocity(0, 0);
+      target = null;
+      bubble.setVisible(false);
+      const nodes: Phaser.GameObjects.GameObject[] = [];
+      const layer = {
+        add: (o: Parameters<typeof hud.add>[0]) =>
+          nodes.push(o.setScrollFactor(0).setDepth(6000)),
+        destroy: () => nodes.forEach((n) => n.destroy()),
+      };
+      layer.add(
+        this.add
+          .rectangle(640, 360, 1280, 720, 0x102323, 0.42)
+          .setInteractive(),
       );
-      text(x, 1255, String(i), 21);
-    }
-    this.input.on(
-      "pointerdown",
-      (ptr: Phaser.Input.Pointer, hits: unknown[]) => {
-        if (!hits.length && ptr.y > 160 && ptr.y < 1186) {
-          stalled = 0;
-          target = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
-          bubble.setVisible(false);
-        }
-      },
+      layer.add(
+        this.add
+          .rectangle(640, 360, 690, 490, 0x103c42)
+          .setStrokeStyle(4, 0xfada78),
+      );
+      const btn = (
+        x: number,
+        y: number,
+        t: string,
+        fn: () => void,
+        w = 140,
+      ) => {
+        layer.add(
+          this.add
+            .rectangle(x, y, w, 48, 0x247268)
+            .setStrokeStyle(2, 0xffdf81)
+            .setInteractive({ useHandCursor: true })
+            .on("pointerdown", fn),
+        );
+        layer.add(this.label(x, y, t, 22));
+      };
+      const redraw = () => {
+        save();
+        layer.destroy();
+        panel(pets, page);
+      };
+      btn(
+        885,
+        159,
+        "关闭",
+        () => {
+          layer.destroy();
+          modal = false;
+          save();
+          this.scene.restart();
+        },
+        100,
+      );
+      layer.add(
+        this.label(
+          590,
+          160,
+          pets ? "宠物栏 · 选择出战" : "属性 · 可用点数 " + p.points,
+        ),
+      );
+      if (pets) {
+        p.pets.slice(page * 4, page * 4 + 4).forEach((a, j) => {
+          const k = page * 4 + j,
+            y = 240 + j * 82,
+            u = unit(a.id, a.level);
+          layer.add(this.beast(360, y + 24, a.id));
+          layer.add(
+            this.label(
+              605,
+              y,
+              u.name +
+                " Lv." +
+                a.level +
+                "  " +
+                beasts[a.id].skill +
+                "  气血 " +
+                a.hp +
+                "/" +
+                u.max +
+                "\n经验 " +
+                a.xp +
+                "/" +
+                a.level * 80 +
+                "  攻 " +
+                u.atk +
+                "  防 " +
+                u.def +
+                "  速 " +
+                u.speed,
+              18,
+            ),
+          );
+          btn(
+            884,
+            y,
+            p.active === k ? "出战中" : "出战",
+            () => {
+              p.active = k;
+              redraw();
+            },
+            110,
+          );
+        });
+        if (page)
+          btn(495, 555, "上一页", () => {
+            page--;
+            redraw();
+          });
+        if (p.pets.length > (page + 1) * 4)
+          btn(780, 555, "下一页", () => {
+            page++;
+            redraw();
+          });
+      } else {
+        const u = stats(p);
+        ["力量", "体质", "灵性", "敏捷"].forEach((n, i) => {
+          const y = 250 + i * 87;
+          layer.add(
+            this.label(
+              561,
+              y,
+              n +
+                "  " +
+                p.stats[i] +
+                "     " +
+                [
+                  "攻击 " + u.atk,
+                  "气血 " + u.max,
+                  "法力 " + u.mp + " 法术 +" + u.magic,
+                  "速度 " + u.speed,
+                ][i],
+            ),
+          );
+          btn(
+            860,
+            y,
+            "+ 1",
+            () => {
+              if (p.points) {
+                p.points--;
+                p.stats[i]++;
+                redraw();
+              }
+            },
+            105,
+          );
+        });
+      }
+    };
+    ["宠", "属", "切", "路"].forEach((n, i) => {
+      const y = 175 + i * 64;
+      box(1239, y, 54, 54, [0x985028, 0x246096, 0x8e3242, 0x346b42][i])
+        .setInteractive({ useHandCursor: true })
+        .on("pointerdown", () => {
+          if (i < 2) panel(i === 0);
+          else if (i === 2) start([1]);
+          else {
+            const hint = text(640, 92, "沿石路向东 → 城外草原 → 城外山道");
+            this.time.delayedCall(3000, () => hint.destroy());
+          }
+        });
+      const glyph = [
+        ["01010", "10101", "00000", "01110", "11011"],
+        ["00100", "00100", "11111", "00100", "00100"],
+        ["00011", "00111", "10110", "01100", "10100"],
+        ["11111", "10001", "10101", "10011", "11111"],
+      ][i];
+      glyph.forEach((row, j) =>
+        [...row].forEach((v, k) => {
+          if (v === "1")
+            hud.add(
+              this.add.rectangle(1229 + 5 * k, y - 18 + 5 * j, 5, 5, 0xffdf6a),
+            );
+        }),
+      );
+      text(
+        1239,
+        y + 13,
+        ["宠物", "属性", "切磋", "指路"][i] + (i === 1 && p.points ? "!" : ""),
+        17,
+      );
+    });
+    hud.add(
+      this.add
+        .circle(1203, 647, 48, 0x943b29)
+        .setStrokeStyle(4, 0xffdb67)
+        .setInteractive({ useHandCursor: true })
+        .on("pointerdown", () => start([1])),
     );
+    text(1203, 647, "切磋", 24);
+    const pet = p.pets[p.active];
+    box(131, 680, 234, 54);
+    text(131, 680, "出战 · " + beasts[pet.id].name + " Lv." + pet.level);
+
     const save = () => localStorage.setItem(key, JSON.stringify(p));
     save();
     window.addEventListener("pagehide", save);
     this.events.once("shutdown", () =>
       window.removeEventListener("pagehide", save),
     );
+    this.input.on(
+      "pointerdown",
+      (ptr: Phaser.Input.Pointer, hits: unknown[]) => {
+        if (!modal && !hits.length) {
+          stalled = 0;
+          target = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
+          bubble.setVisible(false);
+        }
+      },
+    );
+    let distance = 0,
+      threshold = 120 + Math.random() * 230;
     let stalled = 0;
     let dir = "down",
       dirty = false,
       last = 0;
     this.tick = () => {
+      if (modal) return;
       const { x, y } = actor;
       if (Phaser.Input.Keyboard.JustDown(keys.E)) {
         const n = npcs.find((n) => Math.hypot(n.x - x, n.y - y) < 145);
@@ -179,16 +412,17 @@ export default class City extends Base {
       );
       hero.setPosition(x, y).setDepth(y);
       name.setPosition(x, y - 86).setDepth(y + 1);
-      dot.setPosition(563 + (x / W) * 150, 32 + (y / H) * 128);
-      if (active) {
-        const cam = this.cameras.main;
-        bubble.setPosition(
-          Phaser.Math.Clamp(
-            active.x - cam.scrollX,
-            bubble.width / 2 + 6,
-            714 - bubble.width / 2,
+      dot.setPosition(1078 + (x / W) * 192, 45 + (y / H) * 78);
+      const area = x < 1450 ? 0 : x < 2670 ? 1 : 2;
+      place.setText(["长安", "城外草原", "城外山道"][area]);
+      if (area && moving) distance += Math.hypot(x - p.x, y - p.y);
+      if (distance > threshold) {
+        const n = area === 1 ? 0 : 3;
+        start(
+          Array.from(
+            { length: 1 + Math.floor(Math.random() * 3) },
+            () => n + Math.floor(Math.random() * 3),
           ),
-          Math.max(195, active.y - cam.scrollY - 140),
         );
       }
       p.x = x;
