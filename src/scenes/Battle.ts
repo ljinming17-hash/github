@@ -99,7 +99,7 @@ export default class Battle extends Base {
         if (foe && !u.hp) return;
         const x = foe ? 190 + (i % 2) * 175 : u === hero ? 1035 : 949,
           y = foe
-            ? 340 + (i - (enemies.length - 1) / 2) * 157
+            ? 350 + (i - (enemies.length - 1) / 2) * 144
             : u === hero
               ? 275
               : 480;
@@ -113,13 +113,16 @@ export default class Battle extends Base {
           u === hero
             ? this.person(x, y, schools[p.id].color, p.id)
             : this.beast(x, y, u.id);
-        layer.add(sprite.setScale(1.5).setAlpha(u.hp ? 1 : 0));
+        if (foe) sprite.pose("right", false, 0);
+        layer.add(
+          sprite.setScale(u === hero ? 1.5 : 1.2).setAlpha(u.hp ? 1 : 0),
+        );
         txt(
           x,
-          y - 130,
+          y - 132,
           (u === ally ? "宠·" : "") + u.name + " Lv." + u.level,
           21,
-          foe ? "#ffe581" : "#7aff64",
+          foe ? "#ff6451" : "#7aff64",
         );
         rect(x, y + 21, 162, 23);
         const bar = this.add
@@ -137,7 +140,7 @@ export default class Battle extends Base {
           u === hero ? "法力 " + b.mp : "",
         ].join(" ");
         txt(x, y + 48, status, 17);
-        if (foe) layer.add(this.monsterMark(x - 95, y - 130));
+        if (foe) layer.add(this.monsterMark(x - 95, y - 132));
         if (foe && !busy && !b.result)
           layer.add(
             this.add
@@ -218,7 +221,7 @@ export default class Battle extends Base {
           178,
           target.name +
             " · " +
-            (target.id === 5
+            (target.id >= 5
               ? "不可捕捉"
               : "捕捉率 " + Math.round(f.chance(target) * 100) + "%"),
           22,
@@ -229,7 +232,7 @@ export default class Battle extends Base {
           menu = true;
           render();
         });
-        btn(765, 324, "捕捉", () => act("捕捉"), target.id !== 5);
+        btn(765, 324, "捕捉", () => act("捕捉"), target.id < 5);
         btn(640, 390, "防御", () => act("防御"));
         btn(640, 487, "逃跑", () => act("逃跑"));
       }

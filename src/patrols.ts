@@ -14,7 +14,9 @@ const routes = [
   [1, 2050, 470],
   [2, 2110, 1370],
   [4, 3380, 540],
-  [3, 3410, 1370],
+  [3, 3320, 1370],
+  [6, 3020, 955],
+  [7, 1880, 945],
 ];
 export function patrols(
   scene: Base,
@@ -29,9 +31,9 @@ export function patrols(
     const level = b.min + (generation % (b.max - b.min + 1));
     const encounter = { slot, id, level };
     const root = scene.add.container(x, y).setVisible(false);
-    const body = scene.beast(0, 0, id);
-    const label = scene.label(0, -94, b.name + " Lv." + level, 20, "#ffe15a");
-    const badge = scene.monsterMark(-label.width / 2 - 17, -94);
+    const body = scene.beast(0, 0, id).setScale(1.18);
+    const label = scene.label(0, -136, b.name + " Lv." + level, 20, "#ff6451");
+    const badge = scene.monsterMark(-label.width / 2 - 17, -136);
     root.add([body, label, badge]);
     const ready = () =>
       root.visible && player.x >= 1450 && Date.now() >= (saved?.peace ?? 0);
@@ -40,21 +42,27 @@ export function patrols(
     };
     root.add(
       scene.add
-        .zone(0, -36, 86, 86)
+        .zone(0, -50, 130, 110)
         .setInteractive({ useHandCursor: true })
         .on("pointerdown", click),
     );
     label.setInteractive({ useHandCursor: true }).on("pointerdown", click);
+    let travel = 0;
     let separated = !saved?.peace;
     return (now: number) => {
       if (now < (saved?.respawn ?? 0)) return false;
       const phase = now / 2050 + slot * 2.35 + generation * 2;
-      const dx = 44 * Math.sin(phase),
-        dy = 12 * Math.sin(phase * 2);
+      const t = Math.min(1, Math.max(-1, Math.sin(phase) * 1.12));
+      const dx = 44 * t,
+        dy = 12 * Math.sin(t * Math.PI);
+
+      travel += Math.hypot(x + dx - root.x, y + dy - root.y);
       root.setPosition(x + dx, y + dy).setDepth(y + dy);
-      body.y =
-        -2 *
-        Math.round(Math.abs(Math.sin(now / 430 + slot)) * (id === 5 ? 5 : 2));
+      body.pose(
+        Math.cos(phase) > 0 ? "right" : "left",
+        Math.abs(t) < 1,
+        travel / 6,
+      );
       const gap = Math.hypot(
         (player.x - root.x) / 41,
         (player.y - root.y) / 29,

@@ -5,7 +5,7 @@ import beasts from "../data/beasts.json";
 import Phaser from "phaser";
 import { Base, key, read } from "../ui";
 import schools from "../data/schools.json";
-import npcs from "../data/npcs.json";
+import npcData from "../data/npcs.json";
 import { town, W, H } from "../map";
 export default class City extends Base {
   constructor() {
@@ -124,29 +124,45 @@ export default class City extends Base {
       save();
       this.scene.start("Battle", { encounter });
     };
+    const npcs = npcData.map((n) => ({ ...n }));
     const talk = (n: (typeof npcs)[number]) => {
       target = null;
       bubble.setText(n.name + " · " + n.line).setVisible(true);
     };
 
-    npcs.forEach((n, i) => {
-      this.person(
+    const stroll = npcs.map((n, i) => {
+      const person = this.person(
         n.x,
         n.y,
         ["#ff7841", "#629aff", "#ffcf32", "#ef63ad", "#ba89ff"][i],
         i,
       ).setDepth(n.y);
-      this.label(
+      const label = this.label(
         n.x,
         n.y - 91,
         n.name + " Lv." + n.level,
         21,
         "#58ff42",
       ).setDepth(n.y + 0.1);
-      this.add
+      const zone = this.add
         .zone(n.x, n.y - 48, 118, 112)
         .setInteractive({ useHandCursor: true })
         .on("pointerdown", () => talk(n));
+      const home = n.x;
+      let travel = 0;
+      return (now: number) => {
+        const t = now / 1600 + 2 * i;
+        const next = home + 18 * Phaser.Math.Clamp(Math.sin(t) * 2, -1, 1);
+        const dx = next - n.x;
+        travel += Math.abs(dx);
+        n.x = next;
+        person.x = label.x = zone.x = next;
+        person.pose(
+          dx === 0 ? "down" : dx > 0 ? "right" : "left",
+          dx !== 0,
+          travel / 6,
+        );
+      };
     });
     const checkContact = patrols(this, p, actor, start);
     const panel = (pets: boolean, page = 0) => {
@@ -340,7 +356,8 @@ export default class City extends Base {
       },
     );
 
-    let stalled = 0;
+    let distance = 0,
+      stalled = 0;
     let dir = "down",
       dirty = false,
       last = 0;
@@ -382,10 +399,9 @@ export default class City extends Base {
       v.normalize().scale(260);
       actor.setVelocity(v.x, v.y);
       const moving = p.x !== x || p.y !== y;
-      hero.pose(
-        dir,
-        moving ? [0, 1, 0, -1][Math.floor(this.time.now / 105) % 4] : 0,
-      );
+      distance += Math.hypot(x - p.x, y - p.y);
+      hero.pose(dir, moving, distance / 11);
+      for (const move of stroll) move(this.time.now);
       follow();
       hero.setPosition(x, y).setDepth(y);
       name.setPosition(x, y - 93).setDepth(y + 1);

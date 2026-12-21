@@ -34,13 +34,17 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const tau = Math.PI * 2;
 export function effects(scene: Base, figures: Map<Fighter, Figure>) {
   const canvas = document.createElement("canvas");
-  canvas.width = 640;
-  canvas.height = 360;
+  canvas.width = 960;
+  canvas.height = 540;
   scene.textures.addCanvas("演出", canvas);
   const c = canvas.getContext("2d")!;
-  c.scale(0.5, 0.5);
-  c.imageSmoothingEnabled = false;
-  scene.add.image(0, 0, "演出").setOrigin(0).setScale(2).setDepth(4000);
+  c.scale(0.75, 0.75);
+  c.imageSmoothingEnabled = true;
+  scene.add
+    .image(0, 0, "演出")
+    .setOrigin(0)
+    .setScale(4 / 3)
+    .setDepth(4000);
   scene.events.once("shutdown", () => scene.textures.remove("演出"));
   const mute = scene
     .label(1209, 90, muted ? "开启音效" : "静音", 18)
@@ -115,7 +119,8 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
     }
   }
   const flashMask = document.createElement("canvas");
-  flashMask.width = flashMask.height = 40;
+  flashMask.width = 120;
+  flashMask.height = 96;
   function flash(
     body: Phaser.GameObjects.Container,
     color: string,
@@ -129,10 +134,16 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
     m.drawImage(img, 0, 0);
     m.globalCompositeOperation = "source-in";
     m.fillStyle = color;
-    m.fillRect(0, 0, 40, 40);
+    m.fillRect(0, 0, 120, 96);
     c.save();
     c.globalAlpha = alpha;
-    c.drawImage(mask, body.x - 60, body.y - 111, 120, 120);
+    c.drawImage(
+      mask,
+      body.x - 80 * body.scaleX,
+      body.y - 112 * body.scaleY,
+      160 * body.scaleX,
+      128 * body.scaleY,
+    );
     c.restore();
   }
   async function play(batch: Cue[]) {
@@ -242,7 +253,7 @@ export function effects(scene: Base, figures: Map<Fighter, Figure>) {
             if (death) {
               body.alpha = 1 - d;
               body.angle = dir * 82 * d;
-              if (capture) body.setScale(1.5 * (1 - d));
+              if (capture) body.setScale(1.2 * (1 - d));
             }
             if (skill === "渡厄") body.alpha = clamp(t * 2);
             if (poison) flash(body, "#41f45f", pulse * 0.68);

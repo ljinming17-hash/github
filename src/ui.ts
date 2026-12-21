@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { density, avatar, pixels } from "./art";
+import { density, avatar, brush } from "./art";
 export { key, read } from "./game";
 export class Base extends Phaser.Scene {
   init() {
@@ -25,61 +25,28 @@ export class Base extends Phaser.Scene {
     this.label(x, y, t, 32, on ? "#fffbc1" : "#a9b5af");
     if (on) b.setInteractive({ useHandCursor: true }).on("pointerdown", fn);
   }
-  icon(x: number, y: number, i: number, round = false) {
-    const key = "icon-" + i + round;
+  icon(x: number, y: number, i: number) {
+    const key = "icon-" + i;
     if (!this.textures.exists(key)) {
-      const tex = this.textures.createCanvas(key, 24, 24)!,
-        { rect: r, oval: o, line: l } = pixels(tex.context);
-      const gold = "#ffcb52",
-        dark = "#2b1510",
-        white = "#fffbce";
-      [dark, "#ae6526", gold, "#562912", "#271c1a"].forEach((col, j) => {
-        if (round) o(12, 12, 11 - j, 11 - j, col);
-        else r(j, j, 24 - j * 2, 24 - j * 2, col);
-      });
-      const col = [
-        "#74ebff",
-        "#418aff",
-        "#5bef67",
-        "#c475ff",
-        "#ff9034",
-        "#ff6048",
-        "#ffdf63",
-      ][i];
-      if (i === 0) {
-        l(6, 16, 16, 6, col, 3);
-        l(7, 13, 11, 17, gold, 2);
-        l(10, 13, 17, 6, white);
-      }
-      if (i === 1) {
-        for (let j = 0; j < 11; j++) {
-          const d = Math.floor(Math.max(0, j - 5) * 0.85);
-          r(6 + d, 6 + j, 12 - 2 * d, 1, col);
-        }
-        r(11, 7, 2, 10, white);
-        r(8, 10, 8, 2, white);
-      }
-      if (i === 2 || i === 5) {
-        r(6, 10, 12, 4, col);
-        r(10, 6, 4, 12, col);
-        r(7, 11, 10, 1, white);
-        r(11, 7, 1, 10, white);
-      }
-      if (i === 3 || i === 6) {
-        for (let j = 0; j < 6; j++) {
-          r(11 - j, 6 + j, 2 + 2 * j, 1, col);
-          r(11 - j, 17 - j, 2 + 2 * j, 1, col);
-        }
-        r(10, 9, 2, 4, white);
-        r(12, 12, 2, 2, dark);
-      }
+      const tex = this.textures.createCanvas(key, 48, 48)!;
+      const { box, grad, oval: o, path, line } = brush(tex.context, 1.8);
+      box(1, 1, 46, 46, grad(0, 0, 0, 46, "#ffdf87", "#965326", "#e5a449"), 6);
+      box(5, 5, 38, 38, "#513328", 4);
+      const gold = "#ffd376";
       if (i === 4) {
-        o(12, 14, 5, 4, col);
-        for (const a of [6, 10, 14, 18]) o(a, a % 6 ? 7 : 10, 1, 2, gold);
+        o(24, 29, 11, 8, "#ed9841", true);
+        for (const a of [12, 20, 28, 36]) o(a, a % 12 ? 15 : 21, 3, 4, gold);
+      } else if (i === 5) {
+        path("M19 10H29V19H38V29H29V38H19V29H10V19H19Z", "#ed5140");
+        line("M13 21h8v-9", "#ffe1a5", 2);
+      } else {
+        path("M10 14L20 10L29 14L38 10V34L29 38L20 34L10 38Z", gold);
+        line("M20 11V34M29 14V37", "#b97a33", 2);
+        line("M13 30Q21 19 26 24T35 17", "#6a9559", 3);
       }
       tex.refresh();
     }
-    return this.add.image(x, y, key).setScale(round ? 4 : 2);
+    return this.add.image(x, y, key);
   }
   monsterMark(x: number, y: number) {
     const a = this.add.container(x, y);

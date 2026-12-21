@@ -222,7 +222,7 @@ export function fight(p: Save, foes: Encounter[]) {
             }
             break;
           case "捕捉":
-            if (t.id === 5) log.push("紫角蝠无法收服");
+            if (t.id >= 5) log.push(t.name + "无法收服");
             else if (Math.random() < chance(t)) {
               p.pets.push(pet(t.id, t.level));
               t.hp = 0;
