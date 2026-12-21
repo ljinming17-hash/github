@@ -9,7 +9,7 @@ new Phaser.Game({
   type: Phaser.CANVAS,
   width: 1280 * density,
   height: 720 * density,
-  physics: { default: "arcade" },
+  physics: { default: "arcade", arcade: { fixedStep: false } },
   pixelArt: false,
   antialias: true,
   roundPixels: false,

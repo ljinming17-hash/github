@@ -1,3 +1,4 @@
+import { stepsPerSecond } from "./art";
 import type { Base } from "./ui";
 import type { Encounter, Save } from "./game";
 import beasts from "./data/beasts.json";
@@ -5,18 +6,18 @@ import type Phaser from "phaser";
 
 // Stable slot IDs keep each patrol's respawn and escape timers independent.
 export const routes = [
-  [0, 1690, 970],
-  [1, 2100, 1100],
-  [2, 2460, 960],
-  [3, 2860, 1100],
-  [4, 3260, 965],
-  [5, 3690, 1100],
-  [1, 2050, 470],
-  [2, 2110, 1370],
+  [0, 1665, 858],
+  [1, 2070, 1190],
+  [2, 2420, 810],
+  [3, 2860, 1180],
+  [4, 3260, 852],
+  [5, 3690, 1160],
+  [1, 2060, 390],
+  [2, 2370, 1380],
   [4, 3380, 540],
   [3, 3320, 1370],
-  [6, 3020, 955],
-  [7, 1880, 945],
+  [6, 3020, 840],
+  [7, 1905, 875],
 ];
 export function patrols(
   scene: Base,
@@ -47,22 +48,19 @@ export function patrols(
         .on("pointerdown", click),
     );
     label.setInteractive({ useHandCursor: true }).on("pointerdown", click);
-    let travel = 0;
+
     let separated = !saved?.peace;
     return (now: number) => {
       if (now < (saved?.respawn ?? 0)) return false;
-      const phase = now / 2050 + slot * 2.35 + generation * 2;
-      const t = Math.min(1, Math.max(-1, Math.sin(phase) * 1.12));
-      const dx = 44 * t,
-        dy = 12 * Math.sin(t * Math.PI);
-
-      travel += Math.hypot(x + dx - root.x, y + dy - root.y);
+      const step =
+        ((scene.time.now * stepsPerSecond) / 1000 + slot * 5 + generation * 3) %
+        22;
+      const forward = step < 11;
+      const t = Math.min(1, (step % 11) / 7);
+      const dx = (forward ? 1 : -1) * (t - 0.5) * 98;
+      const dy = dx * 0.16;
       root.setPosition(x + dx, y + dy).setDepth(y + dy);
-      body.pose(
-        Math.cos(phase) > 0 ? "right" : "left",
-        Math.abs(t) < 1,
-        travel / 2.6,
-      );
+      body.pose(forward ? "right" : "left", t < 1);
       const gap = Math.hypot(
         (player.x - root.x) / 41,
         (player.y - root.y) / 29,

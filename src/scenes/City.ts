@@ -1,4 +1,4 @@
-import { portrait } from "../art";
+import { portrait, stepsPerSecond } from "../art";
 import { patrols } from "../patrols";
 import type { Encounter } from "../game";
 import { stats, unit } from "../game";
@@ -147,18 +147,15 @@ export default class City extends Base {
         .setInteractive({ useHandCursor: true })
         .on("pointerdown", () => talk(n));
       const home = n.x;
-      let travel = 0;
       return (now: number) => {
-        const t = now / 1600 + 2 * i;
-        const next = home + 18 * Phaser.Math.Clamp(Math.sin(t) * 2, -1, 1);
-        const dx = next - n.x;
-        travel += Math.abs(dx);
-        n.x = next;
-        person.x = label.x = zone.x = next;
+        const t = ((now * stepsPerSecond) / 1000 + i * 3) % 24;
+        const dx =
+          Phaser.Math.Clamp(t - 5, 0, 4) - Phaser.Math.Clamp(t - 17, 0, 4);
+        n.x = home + 9 * (dx - 2);
+        person.x = label.x = zone.x = n.x;
         person.pose(
-          dx === 0 ? "down" : dx > 0 ? "right" : "left",
-          dx !== 0,
-          travel / 3.5,
+          t >= 5 && t < 9 ? "right" : t >= 17 && t < 21 ? "left" : "down",
+          (t >= 5 && t < 9) || (t >= 17 && t < 21),
         );
       };
     });
@@ -166,6 +163,7 @@ export default class City extends Base {
     const panel = (pets: boolean, page = 0) => {
       modal = true;
       actor.setVelocity(0, 0);
+      hero.pose(dir, false);
       target = null;
       bubble.setVisible(false);
       const nodes: Phaser.GameObjects.GameObject[] = [];
@@ -354,8 +352,7 @@ export default class City extends Base {
       },
     );
 
-    let distance = 0,
-      stalled = 0;
+    let stalled = 0;
     let dir = "down",
       dirty = false,
       last = 0;
@@ -385,20 +382,22 @@ export default class City extends Base {
           v.set(0, 0);
         }
       }
-      if (v.length())
+      // Keep the current axis around a diagonal so tiny mouse path errors cannot flip frames.
+      if (v.lengthSq()) {
+        const horizontal = dir === "left" || dir === "right";
         dir =
-          Math.abs(v.x) > Math.abs(v.y)
+          Math.abs(v.x) > Math.abs(v.y) * (horizontal ? 0.92 : 1.08)
             ? v.x > 0
               ? "right"
               : "left"
             : v.y > 0
               ? "down"
               : "up";
-      v.normalize().scale(260);
+      }
+      v.normalize().scale(stepsPerSecond * 40);
       actor.setVelocity(v.x, v.y);
       const moving = p.x !== x || p.y !== y;
-      distance += Math.hypot(x - p.x, y - p.y);
-      hero.pose(dir, moving, distance / 10);
+      hero.pose(dir, moving && v.lengthSq() > 0);
       for (const move of stroll) move(this.time.now);
       follow();
       hero.setPosition(x, y).setDepth(y);

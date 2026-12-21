@@ -5,22 +5,50 @@ import { routes } from "./patrols";
 export const W = 4000,
   H = 1600;
 
-type Site = { key: Prop; x: number; y: number; w: number; h: number };
+// Road coordinates and plot footprints use the same world units.
+const mainX = 740,
+  crossY = 954,
+  avenue = 176,
+  squareW = 436,
+  squareH = 316;
+const trail =
+  "M1450 954 C1680 954 1740 1040 1930 993 S2170 867 2360 963 S2610 1080 2790 958 S3110 996 3320 990 S3570 876 4020 965";
+const bridgeHeight = 118;
+function crossing(y: number) {
+  return y - 82;
+}
+type Site = {
+  key: Prop;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  flip: boolean;
+};
 function layout(scene: Phaser.Scene, arena: boolean) {
   const sites: Site[] = [];
   const space = [
-    ...npcs.map((n) => ({ x: n.x, y: n.y, w: 100, h: 96 })),
-    ...routes.map(([, x, y]) => ({ x, y: y + 17, w: 218, h: 158 })),
+    ...npcs.map((n) => ({ x: n.x, y: n.y, w: 100, h: 84 })),
+    ...routes.map(([, x, y]) => ({ x, y: y + 12, w: 230, h: 142 })),
   ];
-  function put(key: Prop, x: number, y: number, w: number) {
+  function put(key: Prop, x: number, y: number, w: number, flip = false) {
     const img = scene.textures.get(key).getSourceImage() as HTMLImageElement;
     const h = Math.round((w * img.height) / img.width);
     const overlaps = (a: { x: number; y: number; w: number; h: number }) =>
-      Math.abs(x - a.x) < (w + a.w) / 2 + 5 &&
-      y + 5 > a.y - a.h &&
-      a.y + 5 > y - h;
+      Math.abs(x - a.x) < (w + a.w) / 2 + 4 &&
+      y + 4 > a.y - a.h &&
+      a.y + 4 > y - h;
     if (sites.some(overlaps) || (!arena && space.some(overlaps))) return;
-    sites.push({ key, x, y, w, h });
+    sites.push({ key, x, y, w, h, flip });
+    if (key === "pond" && !arena)
+      sites.push({
+        key: "bridge",
+        x,
+        y: crossing(y) + bridgeHeight / 2,
+        w: w - 4,
+        h: bridgeHeight,
+        flip: false,
+      });
   }
   if (arena) {
     put("pond", 630, 183, 287);
@@ -34,78 +62,102 @@ function layout(scene: Phaser.Scene, arena: boolean) {
     for (const x of [134, 410, 733, 1135]) put("flowers", x, 573, 72);
     return sites;
   }
-  // Keep the main east-west route open, with occupied sites on either side.
-  put("thatched-house", 368, 863, 285);
-  put("shop", 1103, 860, 282);
-  put("stone-lion", 672, 751, 161);
-  put("stall", 1336, 954, 156);
-  put("fruit-tree", 894, 908, 122);
-  put("fence", 241, 993, 141);
-  put("stone-lantern", 628, 994, 63);
-  put("signpost", 977, 958, 54);
-  put("chest", 1147, 963, 67);
-  put("pond", 372, 1377, 294);
-  put("waterwheel", 139, 1340, 156);
-  put("mushroom-house", 1232, 1346, 226);
-  put("fruit-tree", 679, 1348, 192);
-  put("pine-tree", 1010, 1345, 159);
-  put("stone-lantern", 552, 1202, 47);
-  put("bridge", 487, 501, 229);
-  put("shop", 853, 435, 261);
-  put("pond", 1217, 497, 308);
-  put("thatched-house", 1669, 797, 286);
-  put("mushroom-house", 2277, 784, 249);
-  put("stone-lion", 2600, 778, 203);
-  put("pond", 3058, 808, 298);
-  put("waterwheel", 2820, 782, 155);
-  put("stone-lion", 3720, 902, 264);
-  put("pond", 1660, 1397, 288);
-  put("mushroom-house", 2448, 1370, 258);
-  put("bridge", 2756, 1353, 209);
-  put("pond", 3700, 1392, 308);
-  put("waterwheel", 3936, 1372, 142);
-  for (const x of [1480, 2178, 2725, 3490, 3940])
-    put("fruit-tree", x, 941, 157);
-  for (const x of [1427, 1896, 3030, 3440]) put("fruit-tree", x, 1319, 181);
-  for (const x of [1540, 1880, 2280, 2545, 3020, 3190, 3600])
-    put("fence", x, 1206, 116);
-  put("pine-tree", 2023, 847, 126);
-  put("pine-tree", 2282, 1289, 135);
-  put("pine-tree", 3200, 1360, 152);
-  let seed = 79;
-  const r = (n: number) =>
-    Math.floor(((seed = (seed * 16807) % 2147483647) / 2147483647) * n);
-  const trees: Prop[] = ["fruit-tree", "pine-tree", "fruit-tree", "rocks"];
-  for (const y of [875, 1480, 563, 287, 1590]) {
-    for (let x = 57; x < W; x += 157 + r(69)) {
-      if ([780, 2080, 3400].some((mid) => Math.abs(mid - x) < 86)) continue;
-      put(trees[r(4)], x, y - r(53), 132 + r(93));
+  // Chang'an: mirrored shop fronts flank the avenue. Keep the transverse lanes open.
+  put("thatched-house", 229, 1322, 192, true);
+  put("pond", 1224, 1396, 264);
+  put("stone-lion", mainX, crossY, 120);
+  put("signpost", 843, 961, 52);
+  put("fruit-tree", 1240, 1144, 92);
+  put("fruit-tree", 211, 1118, 70);
+  put("flowers", 286, 1087, 41);
+  for (const d of [-1, 1]) {
+    const west = d === -1;
+    const side = (offset: number) => mainX + d * offset;
+    const shop = side(248);
+    put(west ? "stall" : "shop", shop, 251, west ? 148 : 200, west);
+    put(west ? "shop" : "stall", shop, 493, west ? 196 : 153, west);
+    put(west ? "stall" : "shop", shop, 750, west ? 176 : 212, west);
+    put(west ? "shop" : "stall", shop, 1364, west ? 202 : 168, west);
+    for (const y of [223, 458, 705, 1312, 1500]) {
+      put("stone-lantern", side(115), y, 43);
+      put("flowers", side(115), y + 53, 38);
     }
-  }
-  for (const y of [965, 1282, 514, 690, 1510, 330]) {
-    for (let x = 81; x < W; x += 116 + r(106)) {
-      if ([780, 2080, 3400].some((mid) => Math.abs(mid - x) < 96)) continue;
-      const decor: Prop[] = [
-        "fence",
-        "rocks",
-        "stone-lantern",
-        "signpost",
-        "fruit-tree",
-      ];
-      const k = r(5);
-      put(decor[k], x, y - r(40), [131, 100, 60, 55, 132][k]);
+    put("thatched-house", side(525), 829, 214, west);
+    put("fence", side(370), 840, 85, west);
+    put("stone-lantern", side(306), 845, 35);
+    put("flowers", side(115), 1190, 51);
+    put("fruit-tree", side(292), 1151, 97);
+    put("pine-tree", side(384), 1119, 74);
+    for (const y of [160, 350, 543]) {
+      put("fruit-tree", side(423), y, 113);
+      put("pine-tree", side(595), y, 121);
+      put("flowers", side(506), y, 42);
     }
+    for (const y of [1195, 1396, 1578]) put("pine-tree", side(668), y, 94);
+    put("pine-tree", side(242), 1542, 142);
+    put("flowers", side(366), 1538, 72);
   }
-  for (let i = 0; i < 500; i++) {
-    const x = r(W),
-      y = r(H);
-    if (
-      (y > 952 && y < 1152) ||
-      [780, 2080, 3400].some((mid) => Math.abs(x - mid) < 74)
-    )
-      continue;
-    if (i % 4 === 0) put("rocks", x, y, 57 + r(55));
-    else put("flowers", x, y, 36 + r(41));
+  put("fence", 312, 1444, 124, true);
+  put("chest", 182, 1424, 66);
+  put("fence", 1244, 1534, 117);
+  put("flowers", 1096, 1449, 43);
+  put("flowers", 1343, 1480, 60);
+  // Village gate, inn, cottages and mill. Keep patrol clearings off the trail.
+  put("stone-lion", 1486, 859, 111);
+  put("stone-lantern", 1542, 731, 47);
+  put("flowers", 1473, 706, 45);
+  put("thatched-house", 1840, 651, 230, true);
+  put("mushroom-house", 2110, 670, 226);
+  put("fence", 1897, 721, 76);
+  put("signpost", 2052, 799, 56);
+  put("fence", 2180, 792, 109);
+  put("waterwheel", 1535, 1280, 149);
+  put("pond", 1764, 1420, 298);
+  put("flowers", 1954, 1380, 70);
+  put("fence", 2150, 1376, 110);
+  put("mushroom-house", 2596, 1415, 191);
+  put("signpost", 2456, 1242, 46);
+  put("stone-lion", 2800, 804, 172);
+  put("thatched-house", 3119, 657, 181);
+  put("pond", 3700, 745, 274);
+  put("waterwheel", 3484, 701, 143);
+  function grove(x: number, y: number, mirror = 1) {
+    put("fruit-tree", x, y, 155);
+    put("pine-tree", x + mirror * 159, y - 64, 135, mirror < 0);
+    put("fruit-tree", x + mirror * 20, y - 184, 115);
+    put("rocks", x - mirror * 124, y - 139, 79);
+    put("flowers", x + mirror * 151, y + 13, 73);
+    put("flowers", x - mirror * 110, y - 48, 46);
+  }
+  for (const [x, y, d] of [
+    [1580, 380, 1],
+    [1925, 262, -1],
+    [2380, 399, -1],
+    [2575, 721, 1],
+    [1580, 663, 1],
+    [2130, 1580, -1],
+    [2780, 602, 1],
+    [3140, 446, -1],
+    [3670, 472, 1],
+    [3915, 793, -1],
+    [3046, 1435, -1],
+    [3532, 1515, 1],
+    [3916, 1487, -1],
+    [3490, 845, -1],
+  ])
+    grove(x, y, d);
+  for (const [x, y] of [
+    [1528, 1119],
+    [2244, 800],
+    [2310, 1167],
+    [2660, 878],
+    [2775, 1340],
+    [3130, 1202],
+    [3460, 1123],
+    [3890, 1120],
+  ]) {
+    put("rocks", x, y, 94);
+    put("flowers", x + 81, y, 58);
   }
   return sites;
 }
@@ -134,8 +186,15 @@ function render(scene: Phaser.Scene, arena: boolean) {
       H,
     );
   }
-  for (const { key, x, y, w, h } of sites) {
-    const depth = arena || scene.scene.key === "Start" ? y - 2100 : y;
+  for (const { key, x, y, w, h, flip } of sites) {
+    const depth =
+      key === "pond"
+        ? -2500
+        : key === "bridge"
+          ? -2400
+          : arena || scene.scene.key === "Start"
+            ? y - 2100
+            : y;
     const tree = key.endsWith("tree");
     const pond = key === "pond";
     const low = key === "flowers" || key === "bridge";
@@ -148,17 +207,41 @@ function render(scene: Phaser.Scene, arena: boolean) {
     const image = scene.add
       .image(x, y, key)
       .setOrigin(0.5, 1)
+      .setFlipX(flip)
       .setDisplaySize(w, h)
       .setDepth(depth);
-    ctx?.drawImage(
-      image.texture.getSourceImage() as HTMLImageElement,
-      x - w / 2,
-      y - h,
-      w,
-      h,
-    );
-    if (!arena && !low)
-      walls.add(scene.add.zone(x, y - base / 2, foot * w, base));
+    if (ctx) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(
+        image.texture.getSourceImage() as HTMLImageElement,
+        -w / 2,
+        -h,
+        w,
+        h,
+      );
+      ctx.restore();
+    }
+    if (!arena && !low) {
+      if (pond) {
+        // Split the banks into strips following the diagonal deck. Its entire span is walkable.
+        const strip = (w * 0.82) / 14;
+        for (let i = 0; i < 14; i++) {
+          const offset = (i - 6.5) * strip;
+          const mid = crossing(y) - offset * 0.22;
+          const top = y - h * 0.78,
+            bottom = y - 6;
+          for (const [a, b] of [
+            [top, mid - 48],
+            [mid + 48, bottom],
+          ]) {
+            if (b > a)
+              walls.add(scene.add.zone(x + offset, (a + b) / 2, strip, b - a));
+          }
+        }
+      } else walls.add(scene.add.zone(x, y - base / 2, foot * w, base));
+    }
     if (!pond && !low) {
       for (const spread of [0.56, 0.8, 1])
         scene.add
@@ -273,61 +356,70 @@ function ground(scene: Phaser.Scene, arena: boolean) {
     scene.textures.addCanvas("arena", canvas);
     return;
   }
-  const roads = [
-    new Path2D(
-      "M-30 256 C60 297 147 220 245 251 S370 281 440 249 S565 225 635 260 S740 265 804 251 S971 227 1030 261",
-    ),
-  ];
-  for (const x of [195, 520, 850])
-    roads.push(new Path2D("M" + x + " -30 c-48 84 50 128 0 226 s42 152 0 244"));
-  for (let i = 0; i < 2300; i++) {
-    const x = r(1000),
-      y = r(400);
-    for (let j = -3; j <= 3; j++)
-      o(
-        x + j * 0.7,
-        y - r(3) * 0.6,
-        0.55,
-        1 + r(14) / 10,
-        j % 2 ? "#527d34aa" : "#dbe366aa",
-        false,
-        j * 0.29,
-      );
-    if (i % 4 === 0)
-      for (let j = 0; j < 4; j++)
-        o(x + r(6) - 3, y - r(4), 0.9, 0.7, j % 2 ? "#fffac0" : "#e49352");
+  // In world space, join the dirt track to the east end of the paved street.
+  c.setTransform(0.75, 0, 0, 0.75, 0, 0);
+  const track = new Path2D(trail);
+  for (let j = 0; j <= 10; j++) {
+    c.strokeStyle = j === 10 ? "#b7a784" : "rgba(180,151,91,.16)";
+    c.lineWidth = 184 - 5 * j;
+    c.stroke(track);
   }
-  for (let j = 0; j <= 12; j++) {
-    c.strokeStyle = j === 12 ? "#b5ac91" : "rgba(171,158,118,.18)";
-    roads.forEach((p, i) => {
-      c.lineWidth = (i ? 24 : 35) + 18 - j * 1.5;
-      c.stroke(p);
-    });
-  }
-  for (let j = 0; j < 41000; j++) {
-    const x = r(1000),
-      y = r(400);
-    if (
-      roads.some((p, i) => {
-        c.lineWidth = (i ? 24 : 35) + r(16);
-        return c.isPointInStroke(p, x * 3, y * 3);
-      })
-    ) {
+  c.lineWidth = 146;
+  for (let i = 0; i < 19500; i++) {
+    const x = 1400 + r(2600),
+      y = 780 + r(380);
+    if (c.isPointInStroke(track, x * 0.75, y * 0.75)) {
       o(
         x,
         y,
-        0.3 + r(10) * 0.36,
-        0.2 + r(6) * 0.14,
-        ["#73665740", "#f6deaf6a", "#d4bc8e66"][j % 3],
+        2 + r(9),
+        1 + r(4),
+        ["#655d4638", "#e9ce9566", "#ccc09899"][i % 3],
         false,
-        0.14 * Math.sin(j),
+        Math.sin(i) * 0.2,
       );
-      if (j % 16 === 0) {
-        o(x, y, 1.35, 0.75, "#726c5e");
-        o(x - 0.2, y - 0.4, 1.1, 0.6, "#d4ccb3");
+      if (i % 9 === 0) {
+        o(x, y, 5, 3, "#81715f");
+        o(x, y - 2, 4, 2, "#c9b999");
       }
     }
   }
+  const plaza = new Path2D();
+  // Same winding keeps intersections filled when clipping the paving.
+  plaza.rect(mainX - avenue / 2, 0, avenue, H);
+  plaza.rect(0, crossY - avenue / 2, 1450, avenue);
+  plaza.roundRect(
+    mainX - squareW / 2,
+    crossY - squareH / 2,
+    squareW,
+    squareH,
+    50,
+  );
+  c.save();
+  c.strokeStyle = "#81765388";
+  c.lineWidth = 18;
+  c.stroke(plaza);
+  c.fillStyle = "#887c6a";
+  c.fill(plaza);
+  c.clip(plaza);
+  for (let y = -10; y < H; y += 32) {
+    for (let x = -((y + 10) % 64); x < 1450; x += 64) {
+      c.fillStyle = ["#bfb797", "#c8c1a6", "#c2bba3", "#bdb69e"][r(4)];
+      c.fillRect(x, y, 62.8, 30.8);
+      c.fillStyle = "#fffbe659";
+      c.fillRect(x + 1, y + 1, 60, 2);
+      for (let j = 0; j < 6; j++)
+        o(x + r(60), y + r(30), r(9), r(3), "#8b775f19");
+    }
+  }
+  for (const radius of [142, 131, 85]) {
+    c.beginPath();
+    c.ellipse(mainX, crossY, radius, radius * 0.74, 0, 0, Math.PI * 2);
+    c.lineWidth = radius === 131 ? 7 : 3;
+    c.strokeStyle = radius === 131 ? "#e9d7a4" : "#887855";
+    c.stroke();
+  }
+  c.restore();
   wash();
   scene.textures.addCanvas("town", canvas);
 }

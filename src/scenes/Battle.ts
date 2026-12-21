@@ -111,7 +111,7 @@ export default class Battle extends Base {
           );
         const sprite =
           u === hero ? this.person(x, y, p.id) : this.beast(x, y, u.id);
-        sprite.pose(foe ? "right" : "left", false, 0);
+        sprite.pose(foe ? "right" : "left", false);
         layer.add(
           sprite.setScale(u === hero ? 1.5 : 1.2).setAlpha(u.hp ? 1 : 0),
         );

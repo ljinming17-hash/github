@@ -146,55 +146,41 @@ export function avatar(
     0.35,
   );
   root.add([shade, sprite]);
-  let direction = human ? "down" : "left",
-    moving = false,
-    progress = 0;
-  const offset = x + y + id * 439;
-  function draw(now: number) {
-    const wave = Math.sin((now + offset) / 320);
-    const side = direction === "right" || direction === "left";
-    const step = moving ? Math.sin(progress) : 0;
-    const stride = moving && Math.cos(progress) < 0;
-    const frame = human
-      ? side
-        ? stride
-          ? "-walk"
-          : "-side"
-        : direction === "up"
-          ? "-back"
-          : "-front"
-      : stride
-        ? "-walk"
-        : "-idle";
-    if (sprite.texture.key !== key + frame) sprite.setTexture(key + frame);
-    sprite.setFlipX(direction === "left");
-    const flying = !human && id === 5;
-    const lift = flying ? 10 + wave * 5 : Math.abs(step) * (human ? 4 : 6);
-    const height = human ? 76 : 94;
-    const breath = moving ? 0 : wave * (human ? 1.2 : 2.6);
-    const scale = Math.min(
-      height / sprite.height,
-      (human ? 87 : 138) / sprite.width,
-    );
-    sprite.setScale(scale, scale * (1 + breath / height));
-    sprite.y = -lift;
-    sprite.x = human && !side ? step * 2 : 0;
-    sprite.rotation = step * (human ? 0.055 : 0.028);
-    shade.setScale(1 - lift * 0.012 + breath * 0.017);
-    shade.alpha = 0.34 - lift * 0.009 + breath * 0.012;
-  }
-  draw(scene.time.now);
-  const idleDraw = (time: number) => {
-    if (!moving) draw(time);
-  };
-  scene.events.on("update", idleDraw);
-  root.once("destroy", () => scene.events.off("update", idleDraw));
+  // All v2 frames share a 400px square with the same foot anchor.
+  const size = human ? 82 : 104;
+  sprite.setDisplaySize(size, size);
+  let walkingSince: number | undefined;
   return Object.assign(root, {
-    pose(dir: string, walk: boolean, phase: number) {
-      direction = dir;
-      moving = walk;
-      progress = phase;
-      draw(scene.time.now);
+    pose(dir: string, walk: boolean) {
+      if (!walk) walkingSince = undefined;
+      else walkingSince ??= scene.time.now;
+      const step =
+        walkingSince === undefined
+          ? 0
+          : ((scene.time.now - walkingSince) * stepsPerSecond) / 1000;
+      const stride = Math.floor(step) % 2 === 1;
+      const side = dir === "right" || dir === "left";
+      const frame = human
+        ? side
+          ? stride
+            ? "-walk"
+            : "-side"
+          : dir === "up"
+            ? "-back"
+            : "-front"
+        : stride
+          ? "-walk"
+          : "-idle";
+      if (sprite.texture.key !== key + frame) sprite.setTexture(key + frame);
+      sprite.setFlipX(dir === "left");
+      // Feet meet the ground at each frame change. Lift peaks halfway between changes.
+      const sway = Math.sin(Math.PI * step);
+      const lift = 2.6 * sway * sway;
+      sprite.y = -lift;
+      sprite.angle = 2 * sway;
+      shade.setScale(1 - lift * 0.04);
+      shade.alpha = 0.35 - lift * 0.02;
     },
   });
 }
+export const stepsPerSecond = 4.5;
